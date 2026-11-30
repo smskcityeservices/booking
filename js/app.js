@@ -1282,8 +1282,8 @@ function performLiveAvailabilityCheck() {
     return;
   }
 
-  banner.innerHTML = '<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 5px solid #0284c7; padding: 14px 18px; border-radius: 10px; color: #475569; display: flex; align-items: center; gap: 12px;">' +
-    '<i class="bi bi-arrow-repeat spin" style="font-size: 22px; color: #0284c7;"></i>' +
+  banner.innerHTML = '<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 5px solid #0284c7; padding: 14px 18px; border-radius: 10px; color: #0369a1; display: flex; align-items: center; gap: 12px;">' +
+    '<span class="pulse-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
     '<div style="font-size: 14px; font-weight: 600;">กำลังตรวจสอบตารางการใช้ห้องประชุมแบบ Real-time...</div></div>';
 
   callGas('checkRoomAvailability', { roomId: roomId, date: date, startTime: startTime, endTime: endTime })
@@ -1383,7 +1383,9 @@ function fetchAndRenderRoomAvailability(dateVal) {
   var container = document.getElementById('roomAvailCards');
   if (!container) return;
 
-  container.innerHTML = '<div style="color:var(--muted); padding:10px 0;"><i class="bi bi-arrow-repeat spin"></i> กำลังตรวจสอบสถานะห้องประชุมประจำวัน...</div>';
+ container.innerHTML = '<div style="color:var(--primary); font-weight:600; padding:12px 4px; display:flex; align-items:center; gap:8px;">' +
+    '<span class="pulse-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
+    'กำลังตรวจสอบสถานะห้องประชุมประจำวัน...</div>';
 
   callGas('getRoomAvailabilityForDate', dateVal)
     .then(function(res) {
