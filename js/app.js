@@ -2559,58 +2559,82 @@ function loadDashboard() {
     })
     .catch(function(err) { showToast(err.message, 'error'); });
 }
-
-function renderHorizontalBarChart(canvasId, labels, data, label, color) {
-  if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
-  var ctx = document.getElementById(canvasId);
-  if (!ctx) return;
-  STATE.charts[canvasId] = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [{ label: label, data: data, backgroundColor: color, borderRadius: 6 }]
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
-    }
-  });
+/* ==========================================================================
+ * Helper สำหรับจัดการแสดง/ซ่อน Skeleton Loading ของกราฟ
+ * ======================================================================== */
+function toggleChartSkeleton(canvasId, show) {
+  var canvas = document.getElementById(canvasId);
+  var skeleton = document.getElementById('skeleton-' + canvasId);
+  if (canvas) canvas.style.display = show ? 'none' : 'block';
+  if (skeleton) skeleton.style.display = show ? 'flex' : 'none';
 }
 
+/* ==========================================================================
+ * ฟังก์ชันเรนเดอร์กราฟพร้อมระบบเปิด-ปิด Skeleton อัตโนมัติ
+ * ======================================================================== */
 function renderBarChart(canvasId, labels, data, label, color) {
+  toggleChartSkeleton(canvasId, true);
   if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
   var ctx = document.getElementById(canvasId);
   if (!ctx) return;
+  
   STATE.charts[canvasId] = new Chart(ctx, {
     type: 'bar',
     data: { labels: labels, datasets: [{ label: label, data: data, backgroundColor: color, borderRadius: 6 }] },
     options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
   });
+  toggleChartSkeleton(canvasId, false);
 }
 
 function renderLineChart(canvasId, labels, data) {
+  toggleChartSkeleton(canvasId, true);
   if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
   var ctx = document.getElementById(canvasId);
   if (!ctx) return;
+  
   STATE.charts[canvasId] = new Chart(ctx, {
     type: 'line',
     data: { labels: labels, datasets: [{ label: 'จำนวนการจอง', data: data, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.12)', fill: true, tension: 0.32 }] },
     options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
   });
+  toggleChartSkeleton(canvasId, false);
 }
 
 function renderDoughnutChart(canvasId, labels, data) {
+  toggleChartSkeleton(canvasId, true);
   if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
   var ctx = document.getElementById(canvasId);
   if (!ctx) return;
+  
   STATE.charts[canvasId] = new Chart(ctx, {
     type: 'doughnut',
     data: { labels: labels, datasets: [{ data: data, backgroundColor: ['#16a34a', '#d97706', '#64748b', '#dc2626'] }] },
     options: { responsive: true }
   });
+  toggleChartSkeleton(canvasId, false);
+}
+
+function renderHorizontalBarChart(canvasId, labels, data, label, color) {
+  toggleChartSkeleton(canvasId, true);
+  if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
+  var ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  
+  STATE.charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { 
+      labels: labels, 
+      datasets: [{ label: label, data: data, backgroundColor: color, borderRadius: 6 }] 
+    },
+    options: { 
+      indexAxis: 'y',
+      responsive: true, 
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } }, 
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } 
+    }
+  });
+  toggleChartSkeleton(canvasId, false);
 }
 
 function approveFromDashboard(bookingId) {
