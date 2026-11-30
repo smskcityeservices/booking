@@ -1272,6 +1272,18 @@
               </table>
             </div>
           </div>
+           <!-- การ์ดตั้งค่ารูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม -->
+          <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+              <div class="card-title"><i class="bi bi-grid-3x3-gap"></i> จัดการรูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="resetLayoutsToDefault()"><i class="bi bi-arrow-counterclockwise"></i> คืนค่าเริ่มต้น</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openLayoutSettingModal()"><i class="bi bi-plus-lg"></i> เพิ่มรูปแบบใหม่</button>
+              </div>
+            </div>
+            <p class="text-muted mb-3">รูปแบบเหล่านี้จะแสดงให้ผู้จองเลือกในหน้าจองห้องประชุม (หากต้องการเปลี่ยนรูปภาพ สามารถอัปโหลดใหม่หรือวางลิงก์รูปภาพได้)</p>
+            <div id="adminLayoutsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;"></div>
+          </div>
         </div>
 
         <div class="tab-panel" id="admin-tab-users" style="display: none;">
@@ -1327,18 +1339,6 @@
                 <input type="number" id="setKioskMaxUpcoming" class="form-control tabular" min="1" max="20" value="5" required>
                 <small class="text-muted">กำหนดจำนวนการจองล่วงหน้าที่ต้องการให้แสดงบนการ์ดห้องประชุม Kiosk (1–20 รายการ)</small>
               </div>
-              <!-- การ์ดตั้งค่ารูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม -->
-          <div class="card" style="margin-top: 20px;">
-            <div class="card-header">
-              <div class="card-title"><i class="bi bi-grid-3x3-gap"></i> จัดการรูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม</div>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="resetLayoutsToDefault()"><i class="bi bi-arrow-counterclockwise"></i> คืนค่าเริ่มต้น</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openLayoutSettingModal()"><i class="bi bi-plus-lg"></i> เพิ่มรูปแบบใหม่</button>
-              </div>
-            </div>
-            <p class="text-muted mb-3">รูปแบบเหล่านี้จะแสดงให้ผู้จองเลือกในหน้าจองห้องประชุม (หากต้องการเปลี่ยนรูปภาพ สามารถอัปโหลดใหม่หรือวางลิงก์รูปภาพได้)</p>
-            <div id="adminLayoutsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;"></div>
-          </div>
               <div style="margin-top:20px;"><button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> บันทึกการตั้งค่า</button></div>
             </form>
           </div>
