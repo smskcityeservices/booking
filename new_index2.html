@@ -1285,7 +1285,31 @@
             <div id="adminLayoutsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;"></div>
           </div>
         </div>
-
+<!-- การ์ดตั้งค่าลักษณะการประชุมและจับคู่แนะนำผังโต๊ะอัตโนมัติ -->
+          <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+              <div class="card-title"><i class="bi bi-diagram-2"></i> จัดการลักษณะการประชุม &amp; แนะนำผังโต๊ะอัตโนมัติ</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="resetMeetingTypesToDefault()"><i class="bi bi-arrow-counterclockwise"></i> คืนค่าเริ่มต้น</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openMeetingTypeModal()"><i class="bi bi-plus-lg"></i> เพิ่มลักษณะการประชุม</button>
+              </div>
+            </div>
+            <p class="text-muted mb-3">กำหนดตัวเลือกในช่อง "ลักษณะการประชุม" หน้าจองห้อง และเลือกผังโต๊ะที่ต้องการให้ระบบแนะนำอัตโนมัติเมื่อผู้จองเลือกประเภทนั้นๆ</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">ลำดับ</th>
+                    <th>รหัส / ค่าที่บันทึก</th>
+                    <th>ข้อความแสดงในตัวเลือก</th>
+                    <th>ผังโต๊ะที่แนะนำอัตโนมัติ</th>
+                    <th style="width: 150px;">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="adminMeetingTypesList"></tbody>
+              </table>
+            </div>
+          </div>
         <div class="tab-panel" id="admin-tab-users" style="display: none;">
           <div class="card">
             <div class="card-header">
@@ -1684,6 +1708,39 @@
 
         <div style="text-align: right; margin-top: 18px;">
           <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> บันทึกรูปแบบการจัดโต๊ะ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Modal: Add/Edit Meeting Type & Auto Layout Mapping (Admin Settings) -->
+  <div class="modal-backdrop" id="meetingTypeModal">
+    <div class="modal-box" style="max-width: 500px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 id="meetingTypeModalTitle" style="font-size: 17px; color: var(--primary); font-weight: 700;"><i class="bi bi-diagram-2"></i> จัดการลักษณะการประชุม</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('meetingTypeModal')"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <form id="meetingTypeForm" onsubmit="submitMeetingTypeForm(event)">
+        <input type="hidden" id="mtIndex">
+
+        <div class="form-group mb-3">
+          <label>รหัส / ค่าที่บันทึกในฐานข้อมูล *</label>
+          <input type="text" id="mtValue" class="form-control" placeholder="เช่น On-site, Online, Hybrid, Workshop" required>
+          <small class="text-muted">ค่านี้จะถูกบันทึกลงในคอลัมน์ MeetingType ของชีต Bookings</small>
+        </div>
+
+        <div class="form-group mb-3">
+          <label>ข้อความที่แสดงให้ผู้จองเลือก *</label>
+          <input type="text" id="mtLabel" class="form-control" placeholder="เช่น On-site (ประชุมในห้อง)" required>
+        </div>
+
+        <div class="form-group mb-3">
+          <label>แนะนำผังโต๊ะอัตโนมัติเมื่อเลือกประเภทนี้</label>
+          <select id="mtLayoutId" class="form-control"></select>
+          <small class="text-muted">เมื่อผู้จองเปลี่ยนลักษณะการประชุม ระบบจะเลือกผังโต๊ะนี้ให้อัตโนมัติพร้อมแจ้งเตือน</small>
+        </div>
+
+        <div style="text-align: right; margin-top: 18px;">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> บันทึกลักษณะการประชุม</button>
         </div>
       </form>
     </div>
