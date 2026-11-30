@@ -31,7 +31,11 @@ var STATE = {
   lastBadgeBookings: null,
   lastBadgeUsers: null
 };
-
+var DEFAULT_MEETING_TYPES = [
+  { value: "On-site", label: "On-site (ประชุมในห้อง)", defaultLayoutId: "classroom" },
+  { value: "Online", label: "Online (ระบบออนไลน์)", defaultLayoutId: "boardroom" },
+  { value: "Hybrid", label: "Hybrid (ผสมผสาน)", defaultLayoutId: "ushape" }
+];
 var DEFAULT_LAYOUTS = [
   {
     id: "theater",
@@ -103,7 +107,7 @@ function callGas(fnName) {
     reqPayload = { roomId: args[0] || '' };
   } else if (fnName === 'getRooms') {
     reqPayload = { includeInactive: Boolean(args[0]) };
-  } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts'].indexOf(fnName) !== -1) {
+  } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts', 'saveMeetingTypes'].indexOf(fnName) !== -1) {
     reqToken = args[0] || STATE.token;
     reqPayload = args[1] || {};
   } else if (fnName === 'cancelBooking') {
@@ -411,6 +415,7 @@ function bootstrapApp() {
       STATE.departments = data.departments || [];
       STATE.rooms = data.rooms || [];
       STATE.layouts = (data.layouts && data.layouts.length > 0) ? data.layouts : DEFAULT_LAYOUTS;
+      STATE.meetingTypes = (data.meetingTypes && data.meetingTypes.length > 0) ? data.meetingTypes : DEFAULT_MEETING_TYPES;
       STATE.webAppUrl = data.webAppUrl || '';
 
       // 1. อัปเดตชื่อหน่วยงานบนหัวแถบเมนู
@@ -517,6 +522,11 @@ function populateDropdowns() {
     var el = document.getElementById(id);
     if (el) el.innerHTML = filterOpts;
   });
+
+  // เติมตัวเลือกลักษณะการประชุมแบบไดนามิก (จาก Settings)
+  if (typeof populateMeetingTypeDropdown === 'function') {
+    populateMeetingTypeDropdown();
+  }
 }
 
 function navigateTo(view) {
@@ -1478,12 +1488,40 @@ function renderBookingLayoutCards() {
   container.innerHTML = html;
 }
 
+function populateMeetingTypeDropdown() {
+  var sel = document.getElementById('bkMeetingType');
+  if (!sel) return;
+  var curVal = sel.value;
+  var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
+  var html = '';
+  list.forEach(function(mt) {
+    html += '<option value="' + escapeHtml(mt.value) + '">' + escapeHtml(mt.label || mt.value) + '</option>';
+  });
+  sel.innerHTML = html;
+  if (curVal && list.some(function(x) { return x.value === curVal; })) {
+    sel.value = curVal;
+  }
+}
+
 function onMeetingTypeChanged() {
   var typeSelect = document.getElementById('bkMeetingType');
   if (!typeSelect || !STATE.layouts || STATE.layouts.length === 0) return;
-  var defaultLayoutMap = { 'On-site': 'classroom', 'Online': 'boardroom', 'Hybrid': 'ushape' };
-  var targetLayoutId = defaultLayoutMap[typeSelect.value] || 'classroom';
-  var layout = STATE.layouts.find(function(x) { return x.id === targetLayoutId; }) || STATE.layouts[0];
+
+  var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
+  var matchedType = list.find(function(x) { return x.value === typeSelect.value; });
+
+  var targetLayoutId = '';
+  if (matchedType) {
+    targetLayoutId = matchedType.defaultLayoutId || '';
+  } else {
+    var fallbackMap = { 'On-site': 'classroom', 'Online': 'boardroom', 'Hybrid': 'ushape' };
+    targetLayoutId = fallbackMap[typeSelect.value] || '';
+  }
+
+  // หากตั้งค่าเป็น "ไม่แนะนำอัตโนมัติ" (ค่าว่าง) ให้ข้าม
+  if (!targetLayoutId) return;
+
+  var layout = STATE.layouts.find(function(x) { return x.id === targetLayoutId || x.name === targetLayoutId; });
   if (layout) {
     selectSeatingLayout(layout.id);
     showToast('แนะนำผังโต๊ะอัตโนมัติ: ' + layout.name, 'info');
@@ -2855,6 +2893,12 @@ function loadAdminSettings() {
       if (Array.isArray(s.SEATING_LAYOUTS) && s.SEATING_LAYOUTS.length > 0) {
         STATE.layouts = s.SEATING_LAYOUTS;
       }
+      if (Array.isArray(s.MEETING_TYPES) && s.MEETING_TYPES.length > 0) {
+        STATE.meetingTypes = s.MEETING_TYPES;
+      }
+      if (typeof renderAdminMeetingTypesList === 'function') {
+        renderAdminMeetingTypesList();
+      }
       if (typeof renderAdminLayoutsList === 'function') {
         renderAdminLayoutsList();
       }
@@ -3518,6 +3562,185 @@ function resetLayoutsToDefault() {
           renderAdminLayoutsList();
           renderBookingLayoutCards();
           showToast('คืนค่ารูปแบบเริ่มต้นเรียบร้อยแล้ว', 'success');
+        })
+        .catch(function(err) {
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถคืนค่าได้', text: err.message, confirmButtonColor: '#0f4c81' });
+        })
+        .finally(function() { setLoading(false); });
+    }
+  });
+}
+/* ==========================================================================
+ * Admin Settings: Meeting Types & Auto-Layout Mapping
+ * ======================================================================== */
+function renderAdminMeetingTypesList() {
+  var tbody = document.getElementById('adminMeetingTypesList');
+  if (!tbody) return;
+
+  var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px;">ยังไม่มีข้อมูลลักษณะการประชุม</td></tr>';
+    return;
+  }
+
+  var html = '';
+  list.forEach(function(mt, idx) {
+    var layoutBadge = '<span class="badge badge-cancelled">ไม่กำหนดอัตโนมัติ</span>';
+    if (mt.defaultLayoutId) {
+      var foundLayout = (STATE.layouts || []).find(function(l) {
+        return l.id === mt.defaultLayoutId || l.name === mt.defaultLayoutId;
+      });
+      if (foundLayout) {
+        layoutBadge = '<span class="badge badge-approved"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(foundLayout.name) + '</span>';
+      } else {
+        layoutBadge = '<span class="badge badge-pending">ไม่พบผังโต๊ะ (กรุณาแก้ไข)</span>';
+      }
+    }
+
+    html += '<tr>' +
+      '<td class="tabular"><strong>' + (idx + 1) + '</strong></td>' +
+      '<td><code>' + escapeHtml(mt.value) + '</code></td>' +
+      '<td>' + escapeHtml(mt.label || mt.value) + '</td>' +
+      '<td>' + layoutBadge + '</td>' +
+      '<td style="white-space:nowrap;">' +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="openMeetingTypeModal(' + idx + ')"><i class="bi bi-pencil"></i> แก้ไข</button> ' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="deleteMeetingType(' + idx + ')"><i class="bi bi-trash"></i> ลบ</button>' +
+      '</td>' +
+    '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+function openMeetingTypeModal(index) {
+  var form = document.getElementById('meetingTypeForm');
+  if (form) form.reset();
+
+  var layoutSel = document.getElementById('mtLayoutId');
+  if (layoutSel) {
+    var lOpts = '<option value="">-- ไม่แนะนำอัตโนมัติ --</option>';
+    (STATE.layouts || []).forEach(function(l) {
+      lOpts += '<option value="' + escapeHtml(l.id) + '">' + escapeHtml(l.name) + '</option>';
+    });
+    layoutSel.innerHTML = lOpts;
+  }
+
+  var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
+  if (index !== undefined && index !== null && list[index]) {
+    var mt = list[index];
+    document.getElementById('meetingTypeModalTitle').innerHTML = '<i class="bi bi-pencil-square"></i> แก้ไขลักษณะการประชุม';
+    document.getElementById('mtIndex').value = String(index);
+    document.getElementById('mtValue').value = mt.value || '';
+    document.getElementById('mtLabel').value = mt.label || '';
+    if (layoutSel) layoutSel.value = mt.defaultLayoutId || '';
+  } else {
+    document.getElementById('meetingTypeModalTitle').innerHTML = '<i class="bi bi-plus-circle"></i> เพิ่มลักษณะการประชุมใหม่';
+    document.getElementById('mtIndex').value = '';
+  }
+  openModal('meetingTypeModal');
+}
+
+function submitMeetingTypeForm(e) {
+  e.preventDefault();
+  var idxVal = document.getElementById('mtIndex').value;
+  var val = document.getElementById('mtValue').value.trim();
+  var lbl = document.getElementById('mtLabel').value.trim();
+  var layoutId = document.getElementById('mtLayoutId').value;
+
+  if (!val || !lbl) {
+    showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'warning');
+    return;
+  }
+
+  var baseList = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
+  var updatedList = baseList.map(function(x) { return Object.assign({}, x); });
+
+  var isDup = updatedList.some(function(x, i) {
+    if (idxVal !== '' && i === parseInt(idxVal, 10)) return false;
+    return String(x.value).trim().toLowerCase() === val.toLowerCase();
+  });
+  if (isDup) {
+    Swal.fire({ icon: 'warning', title: 'รหัสประเภทซ้ำ', text: 'มีรหัส "' + val + '" อยู่ในระบบแล้ว', confirmButtonColor: '#0f4c81' });
+    return;
+  }
+
+  var item = { value: val, label: lbl, defaultLayoutId: layoutId };
+  if (idxVal !== '') {
+    updatedList[parseInt(idxVal, 10)] = item;
+  } else {
+    updatedList.push(item);
+  }
+
+  setLoading(true, 'กำลังบันทึกลักษณะการประชุม...');
+  callGas('saveMeetingTypes', STATE.token, { meetingTypes: updatedList })
+    .then(function(res) {
+      STATE.meetingTypes = res.data || updatedList;
+      closeModal('meetingTypeModal');
+      renderAdminMeetingTypesList();
+      populateMeetingTypeDropdown();
+      Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: res.message, confirmButtonColor: '#0f4c81', timer: 1800 });
+    })
+    .catch(function(err) {
+      Swal.fire({ icon: 'error', title: 'ไม่สามารถบันทึกได้', text: err.message, confirmButtonColor: '#0f4c81' });
+    })
+    .finally(function() { setLoading(false); });
+}
+
+function deleteMeetingType(index) {
+  var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
+  if (list.length <= 1) {
+    Swal.fire({ icon: 'warning', title: 'ไม่สามารถลบได้', text: 'ระบบต้องมีลักษณะการประชุมอย่างน้อย 1 ประเภท', confirmButtonColor: '#0f4c81' });
+    return;
+  }
+  var target = list[index];
+  if (!target) return;
+
+  Swal.fire({
+    title: 'ยืนยันลบลักษณะการประชุม?',
+    text: 'ต้องการลบ "' + (target.label || target.value) + '" หรือไม่?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ยืนยันลบ',
+    cancelButtonText: 'ยกเลิก'
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      var updatedList = list.filter(function(_, i) { return i !== index; });
+      setLoading(true, 'กำลังลบลักษณะการประชุม...');
+      callGas('saveMeetingTypes', STATE.token, { meetingTypes: updatedList })
+        .then(function(res) {
+          STATE.meetingTypes = res.data || updatedList;
+          renderAdminMeetingTypesList();
+          populateMeetingTypeDropdown();
+          showToast('ลบลักษณะการประชุมเรียบร้อยแล้ว', 'success');
+        })
+        .catch(function(err) {
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถลบได้', text: err.message, confirmButtonColor: '#0f4c81' });
+        })
+        .finally(function() { setLoading(false); });
+    }
+  });
+}
+
+function resetMeetingTypesToDefault() {
+  Swal.fire({
+    title: 'คืนค่าลักษณะการประชุมเริ่มต้น?',
+    text: 'ระบบจะคืนค่าประเภท On-site, Online, Hybrid และการจับคู่ผังโต๊ะเริ่มต้น',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#0f4c81',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ยืนยันคืนค่า',
+    cancelButtonText: 'ยกเลิก'
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      setLoading(true, 'กำลังคืนค่าเริ่มต้น...');
+      callGas('saveMeetingTypes', STATE.token, { resetDefault: true })
+        .then(function(res) {
+          STATE.meetingTypes = res.data || DEFAULT_MEETING_TYPES;
+          renderAdminMeetingTypesList();
+          populateMeetingTypeDropdown();
+          showToast('คืนค่าลักษณะการประชุมเริ่มต้นเรียบร้อยแล้ว', 'success');
         })
         .catch(function(err) {
           Swal.fire({ icon: 'error', title: 'ไม่สามารถคืนค่าได้', text: err.message, confirmButtonColor: '#0f4c81' });
