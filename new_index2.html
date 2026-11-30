@@ -1327,6 +1327,18 @@
                 <input type="number" id="setKioskMaxUpcoming" class="form-control tabular" min="1" max="20" value="5" required>
                 <small class="text-muted">กำหนดจำนวนการจองล่วงหน้าที่ต้องการให้แสดงบนการ์ดห้องประชุม Kiosk (1–20 รายการ)</small>
               </div>
+              <!-- การ์ดตั้งค่ารูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม -->
+          <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+              <div class="card-title"><i class="bi bi-grid-3x3-gap"></i> จัดการรูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม</div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="resetLayoutsToDefault()"><i class="bi bi-arrow-counterclockwise"></i> คืนค่าเริ่มต้น</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openLayoutSettingModal()"><i class="bi bi-plus-lg"></i> เพิ่มรูปแบบใหม่</button>
+              </div>
+            </div>
+            <p class="text-muted mb-3">รูปแบบเหล่านี้จะแสดงให้ผู้จองเลือกในหน้าจองห้องประชุม (หากต้องการเปลี่ยนรูปภาพ สามารถอัปโหลดใหม่หรือวางลิงก์รูปภาพได้)</p>
+            <div id="adminLayoutsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;"></div>
+          </div>
               <div style="margin-top:20px;"><button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> บันทึกการตั้งค่า</button></div>
             </form>
           </div>
@@ -1627,7 +1639,55 @@
       </div>
     </div>
   </div>
+<!-- Modal: Add/Edit Seating Layout (Admin Settings) -->
+  <div class="modal-backdrop" id="layoutSettingModal">
+    <div class="modal-box" style="max-width: 580px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 id="layoutSettingModalTitle" style="font-size: 17px; color: var(--primary); font-weight: 700;"><i class="bi bi-grid-3x3-gap"></i> จัดการรูปแบบการจัดโต๊ะ</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('layoutSettingModal')"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <form id="layoutSettingForm" onsubmit="submitLayoutSettingForm(event)">
+        <input type="hidden" id="lyIndex">
+        <input type="hidden" id="lyId">
 
+        <div class="form-group mb-3">
+          <label>ชื่อรูปแบบการจัดโต๊ะ *</label>
+          <input type="text" id="lyName" class="form-control" placeholder="เช่น แบบเธียเตอร์ (Theater)" required>
+        </div>
+
+        <div class="form-group mb-3">
+          <label>คำอธิบายลักษณะการใช้งาน</label>
+          <textarea id="lyDesc" class="form-control" rows="2" placeholder="ระบุความเหมาะสมในการใช้งาน เช่น เหมาะสำหรับการฟังบรรยาย สัมมนา"></textarea>
+        </div>
+
+        <div class="form-group mb-3" style="background: var(--surface-subtle); padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
+          <label style="font-weight: 700; color: var(--primary);"><i class="bi bi-diagram-3"></i> รูปแผนผังการจัดโต๊ะ (Diagram)</label>
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+            <img id="lyDiagramPreview" src="" alt="Diagram Preview" style="width: 78px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-strong); background: #fff; display: none;">
+            <div style="flex-grow: 1; min-width: 220px;">
+              <input type="file" id="lyDiagramFile" class="form-control mb-2" accept="image/*" onchange="handleLayoutImageSelect(event, 'diagram')">
+              <input type="text" id="lyDiagramUrl" class="form-control" placeholder="หรือวางลิงก์รูปแผนผัง (https://...)" oninput="previewLayoutInputUrl('diagram')">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group mb-3" style="background: var(--surface-subtle); padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
+          <label style="font-weight: 700; color: var(--primary);"><i class="bi bi-image"></i> รูปภาพบรรยากาศจริง (Photo)</label>
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+            <img id="lyPhotoPreview" src="" alt="Photo Preview" style="width: 78px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-strong); background: #fff; display: none;">
+            <div style="flex-grow: 1; min-width: 220px;">
+              <input type="file" id="lyPhotoFile" class="form-control mb-2" accept="image/*" onchange="handleLayoutImageSelect(event, 'photo')">
+              <input type="text" id="lyPhotoUrl" class="form-control" placeholder="หรือวางลิงก์รูปภาพจริง (https://...)" oninput="previewLayoutInputUrl('photo')">
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: right; margin-top: 18px;">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> บันทึกรูปแบบการจัดโต๊ะ</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <!-- Loading Overlay -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="spinner"></div>
