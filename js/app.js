@@ -103,7 +103,7 @@ function callGas(fnName) {
     reqPayload = { roomId: args[0] || '' };
   } else if (fnName === 'getRooms') {
     reqPayload = { includeInactive: Boolean(args[0]) };
-  } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile'].indexOf(fnName) !== -1) {
+  } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts'].indexOf(fnName) !== -1) {
     reqToken = args[0] || STATE.token;
     reqPayload = args[1] || {};
   } else if (fnName === 'cancelBooking') {
@@ -1447,26 +1447,47 @@ function renderBookingLayoutCards() {
   var container = document.getElementById('bookingLayoutGrid');
   if (!container || !STATE.layouts || STATE.layouts.length === 0) return;
 
-  var currentVal = document.getElementById('bkSeatingLayout').value || 'แบบชั้นเรียน (Classroom)';
+  var hiddenInput = document.getElementById('bkSeatingLayout');
+  var currentVal = hiddenInput ? hiddenInput.value : '';
+  var matched = STATE.layouts.find(function(x) { return x.name === currentVal || x.id === currentVal; });
+  if (!matched) {
+    matched = STATE.layouts[0];
+    if (hiddenInput && matched) hiddenInput.value = matched.name;
+  }
+
+  var activeVal = matched ? matched.name : '';
   var html = '';
 
   STATE.layouts.forEach(function(l) {
-    var isSelected = (l.name === currentVal || l.id === currentVal) ? 'selected' : '';
-    html += '<div class="layout-card ' + isSelected + '" id="layout-card-' + l.id + '" onclick="selectSeatingLayout(\'' + l.id + '\')">' +
+    var isSelected = (l.name === activeVal || l.id === activeVal) ? 'selected' : '';
+    var diaImg = l.diagramUrl || l.photoUrl || '';
+    html += '<div class="layout-card ' + isSelected + '" id="layout-card-' + escapeHtml(l.id) + '" onclick="selectSeatingLayout(\'' + escapeHtml(l.id) + '\')">' +
       '<div class="layout-media-wrap">' +
-        '<img id="img-layout-' + l.id + '" src="' + escapeHtml(l.diagramUrl) + '" alt="' + escapeHtml(l.name) + '">' +
+        '<img id="img-layout-' + escapeHtml(l.id) + '" src="' + escapeHtml(diaImg) + '" alt="' + escapeHtml(l.name) + '">' +
         '<div class="layout-tab-pill" onclick="event.stopPropagation();">' +
-          '<button type="button" class="layout-tab-btn active" id="btn-dia-' + l.id + '" onclick="toggleCardImage(\'' + l.id + '\', \'diagram\')">แผนผัง</button>' +
-          '<button type="button" class="layout-tab-btn" id="btn-pho-' + l.id + '" onclick="toggleCardImage(\'' + l.id + '\', \'photo\')">ภาพจริง</button>' +
+          '<button type="button" class="layout-tab-btn active" id="btn-dia-' + escapeHtml(l.id) + '" onclick="toggleCardImage(\'' + escapeHtml(l.id) + '\', \'diagram\')">แผนผัง</button>' +
+          '<button type="button" class="layout-tab-btn" id="btn-pho-' + escapeHtml(l.id) + '" onclick="toggleCardImage(\'' + escapeHtml(l.id) + '\', \'photo\')">ภาพจริง</button>' +
         '</div>' +
       '</div>' +
       '<div class="layout-info">' +
         '<div class="layout-title"><span>' + escapeHtml(l.name) + '</span></div>' +
         '<div class="layout-desc">' + escapeHtml(l.desc) + '</div>' +
-        '<button type="button" class="btn-preview-layout" onclick="event.stopPropagation(); openLayoutBigPreview(\'' + l.id + '\')"><i class="bi bi-zoom-in"></i> ขยายดูรูปใหญ่</button>' +
+        '<button type="button" class="btn-preview-layout" onclick="event.stopPropagation(); openLayoutBigPreview(\'' + escapeHtml(l.id) + '\')"><i class="bi bi-zoom-in"></i> ขยายดูรูปใหญ่</button>' +
       '</div></div>';
   });
   container.innerHTML = html;
+}
+
+function onMeetingTypeChanged() {
+  var typeSelect = document.getElementById('bkMeetingType');
+  if (!typeSelect || !STATE.layouts || STATE.layouts.length === 0) return;
+  var defaultLayoutMap = { 'On-site': 'classroom', 'Online': 'boardroom', 'Hybrid': 'ushape' };
+  var targetLayoutId = defaultLayoutMap[typeSelect.value] || 'classroom';
+  var layout = STATE.layouts.find(function(x) { return x.id === targetLayoutId; }) || STATE.layouts[0];
+  if (layout) {
+    selectSeatingLayout(layout.id);
+    showToast('แนะนำผังโต๊ะอัตโนมัติ: ' + layout.name, 'info');
+  }
 }
 
 function toggleCardImage(layoutId, mode) {
@@ -1495,16 +1516,6 @@ function selectSeatingLayout(layoutId) {
   document.querySelectorAll('.layout-card').forEach(function(c) { c.classList.remove('selected'); });
   var activeCard = document.getElementById('layout-card-' + layoutId);
   if (activeCard) activeCard.classList.add('selected');
-}
-
-function onMeetingTypeChanged() {
-  var typeSelect = document.getElementById('bkMeetingType');
-  if (!typeSelect) return;
-  var defaultLayoutMap = { 'On-site': 'classroom', 'Online': 'boardroom', 'Hybrid': 'ushape' };
-  var targetLayoutId = defaultLayoutMap[typeSelect.value] || 'classroom';
-  selectSeatingLayout(targetLayoutId);
-  var layout = STATE.layouts.find(function(x) { return x.id === targetLayoutId; });
-  if (layout) showToast('แนะนำผังโต๊ะอัตโนมัติ: ' + layout.name, 'info');
 }
 
 function openLayoutBigPreview(layoutId) {
@@ -2797,6 +2808,10 @@ function handleLogoFileSelect(e) {
   reader.readAsDataURL(file);
 }
 function loadAdminSettings() {
+  if (typeof pendingLogoData !== 'undefined') pendingLogoData = null;
+  var logoFileEl = document.getElementById('setLogoFile');
+  if (logoFileEl) logoFileEl.value = '';
+
   callGas('getAdminSettings', STATE.token)
     .then(function(res) {
       var s = res.data || {};
@@ -2812,10 +2827,8 @@ function loadAdminSettings() {
       setSafeVal('setOpenHour', extractCleanTime(s.OPEN_HOUR, '07:00'));
       setSafeVal('setCloseHour', extractCleanTime(s.CLOSE_HOUR, '20:00'));
 
-      // 🟢 2. เพิ่มบรรทัดนี้ เพื่อดึงลิงก์โลโก้มาแสดงในช่อง Input ตอนเปิดหน้าตั้งค่า
+      // 2. ดึงลิงก์โลโก้มาแสดงในช่อง Input และอัปเดตรูปพรีวิวโลโก้
       setSafeVal('setLogoUrl', s.ORG_LOGO_URL || '');
-
-      // อัปเดตรูปพรีวิวโลโก้
       if (typeof updateSystemLogos === 'function') {
         updateSystemLogos(s.ORG_LOGO_URL || '');
       }
@@ -2823,19 +2836,33 @@ function loadAdminSettings() {
       // 3. ตั้งค่าจำนวนรายการจองถัดไปในหน้าจอ Kiosk
       setSafeVal('setKioskMaxUpcoming', s.KIOSK_MAX_UPCOMING || '5');
 
-      // 4. ตั้งค่าเปิด/ปิดระบบ (Select Dropdown)
+      // 4. ตั้งค่าขั้นสูง (ทำงานเฉพาะเมื่อมีช่อง Input ใน HTML)
+      setSafeVal('setSpreadsheetId', s.SPREADSHEET_ID || '');
+      setSafeVal('setCalendarId', s.CALENDAR_ID || '');
+      setSafeVal('setDriveFolderId', s.DRIVE_FOLDER_ID || '');
+      setSafeVal('setChatWebhookUrl', s.CHAT_WEBHOOK_URL || '');
+      setSafeVal('setAdminNotifyEmail', s.ADMIN_NOTIFY_EMAIL || '');
+
+      // 5. ตั้งค่าเปิด/ปิดระบบ (Select Dropdown)
       setSelectValue('setRequireApproval', s.REQUIRE_APPROVAL, 'TRUE');
       setSelectValue('setCalendarSync', s.ENABLE_CALENDAR_SYNC, 'TRUE');
       setSelectValue('setChatNotify', s.ENABLE_CHAT_NOTIFY, 'FALSE');
       setSelectValue('setRemind1D', s.REMINDER_1D, 'TRUE');
       setSelectValue('setRemind2H', s.REMINDER_2H, 'TRUE');
       setSelectValue('setRemind30M', s.REMINDER_30M, 'TRUE');
+
+      // 6. อัปเดตและแสดงรายการรูปแบบการจัดโต๊ะและเก้าอี้ (Seating Layouts)
+      if (Array.isArray(s.SEATING_LAYOUTS) && s.SEATING_LAYOUTS.length > 0) {
+        STATE.layouts = s.SEATING_LAYOUTS;
+      }
+      if (typeof renderAdminLayoutsList === 'function') {
+        renderAdminLayoutsList();
+      }
     })
     .catch(function(err) {
       showToast(err.message, 'error');
     });
 }
-
 function setSelectValue(elementId, val, defaultVal) {
   var el = document.getElementById(elementId);
   if (!el) return;
@@ -3274,7 +3301,231 @@ function updateSystemLogos(logoUrl) {
     setUrlInput.value = cleanUrl;
   }
 }
+/* ==========================================================================
+ * Admin Settings: Seating Layouts Management
+ * ======================================================================== */
+var pendingLayoutImages = { diagram: null, photo: null };
 
+function renderAdminLayoutsList() {
+  var container = document.getElementById('adminLayoutsList');
+  if (!container) return;
+
+  var list = STATE.layouts || [];
+  if (list.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); padding:16px;">ยังไม่มีข้อมูลรูปแบบการจัดโต๊ะ</div>';
+    return;
+  }
+
+  var html = '';
+  list.forEach(function(l, idx) {
+    var thumb = l.diagramUrl || l.photoUrl || 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=400';
+    html += '<div style="border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface-subtle); display: flex; flex-direction: column; gap: 10px;">' +
+      '<div style="display: flex; gap: 12px; align-items: flex-start;">' +
+        '<img src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(l.name) + '" style="width: 72px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0; background: #fff;">' +
+        '<div style="min-width: 0; flex-grow: 1;">' +
+          '<div style="font-weight: 700; color: var(--primary); font-size: 14.5px;">' + (idx + 1) + '. ' + escapeHtml(l.name) + '</div>' +
+          '<div style="font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.4;">' + escapeHtml(l.desc || '-') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: auto;">' +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="openLayoutSettingModal(' + idx + ')"><i class="bi bi-pencil"></i> แก้ไข</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="deleteLayoutSetting(' + idx + ')"><i class="bi bi-trash"></i> ลบ</button>' +
+      '</div>' +
+    '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function openLayoutSettingModal(index) {
+  pendingLayoutImages = { diagram: null, photo: null };
+  var form = document.getElementById('layoutSettingForm');
+  if (form) form.reset();
+
+  var diaPrev = document.getElementById('lyDiagramPreview');
+  var phoPrev = document.getElementById('lyPhotoPreview');
+  if (diaPrev) diaPrev.style.display = 'none';
+  if (phoPrev) phoPrev.style.display = 'none';
+
+  if (index !== undefined && index !== null && STATE.layouts && STATE.layouts[index]) {
+    var l = STATE.layouts[index];
+    document.getElementById('layoutSettingModalTitle').innerHTML = '<i class="bi bi-pencil-square"></i> แก้ไขรูปแบบ: ' + escapeHtml(l.name);
+    document.getElementById('lyIndex').value = String(index);
+    document.getElementById('lyId').value = l.id || '';
+    document.getElementById('lyName').value = l.name || '';
+    document.getElementById('lyDesc').value = l.desc || '';
+    document.getElementById('lyDiagramUrl').value = l.diagramUrl || '';
+    document.getElementById('lyPhotoUrl').value = l.photoUrl || '';
+
+    if (l.diagramUrl && diaPrev) { diaPrev.src = l.diagramUrl; diaPrev.style.display = 'block'; }
+    if (l.photoUrl && phoPrev) { phoPrev.src = l.photoUrl; phoPrev.style.display = 'block'; }
+  } else {
+    document.getElementById('layoutSettingModalTitle').innerHTML = '<i class="bi bi-plus-circle"></i> เพิ่มรูปแบบการจัดโต๊ะใหม่';
+    document.getElementById('lyIndex').value = '';
+    document.getElementById('lyId').value = '';
+  }
+  openModal('layoutSettingModal');
+}
+
+function previewLayoutInputUrl(mode) {
+  var urlEl = document.getElementById(mode === 'diagram' ? 'lyDiagramUrl' : 'lyPhotoUrl');
+  var prevEl = document.getElementById(mode === 'diagram' ? 'lyDiagramPreview' : 'lyPhotoPreview');
+  if (!urlEl || !prevEl) return;
+  var val = urlEl.value.trim();
+  if (val.indexOf('http') === 0) {
+    prevEl.src = val;
+    prevEl.style.display = 'block';
+  } else {
+    prevEl.style.display = 'none';
+  }
+}
+
+function handleLayoutImageSelect(e, mode) {
+  var file = e.target.files[0];
+  if (!file) return;
+
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var maxW = 1000;
+      var scale = img.width > maxW ? (maxW / img.width) : 1;
+      var canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      var compressed = canvas.toDataURL('image/jpeg', 0.84);
+
+      pendingLayoutImages[mode] = {
+        base64: compressed,
+        fileName: file.name,
+        mimeType: 'image/jpeg'
+      };
+
+      var prevEl = document.getElementById(mode === 'diagram' ? 'lyDiagramPreview' : 'lyPhotoPreview');
+      if (prevEl) {
+        prevEl.src = compressed;
+        prevEl.style.display = 'block';
+      }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitLayoutSettingForm(e) {
+  e.preventDefault();
+  var idxVal = document.getElementById('lyIndex').value;
+  var name = document.getElementById('lyName').value.trim();
+  if (!name) {
+    showToast('กรุณาระบุชื่อรูปแบบการจัดโต๊ะ', 'warning');
+    return;
+  }
+
+  var updatedList = (STATE.layouts || []).map(function(x) { return Object.assign({}, x); });
+  var item = {
+    id: document.getElementById('lyId').value.trim(),
+    name: name,
+    desc: document.getElementById('lyDesc').value.trim(),
+    diagramUrl: document.getElementById('lyDiagramUrl').value.trim(),
+    photoUrl: document.getElementById('lyPhotoUrl').value.trim()
+  };
+
+  if (pendingLayoutImages.diagram) {
+    item.diagramBase64 = pendingLayoutImages.diagram.base64;
+    item.diagramFileName = pendingLayoutImages.diagram.fileName;
+    item.diagramMimeType = pendingLayoutImages.diagram.mimeType;
+  }
+  if (pendingLayoutImages.photo) {
+    item.photoBase64 = pendingLayoutImages.photo.base64;
+    item.photoFileName = pendingLayoutImages.photo.fileName;
+    item.photoMimeType = pendingLayoutImages.photo.mimeType;
+  }
+
+  if (idxVal !== '') {
+    updatedList[parseInt(idxVal, 10)] = item;
+  } else {
+    updatedList.push(item);
+  }
+
+  setLoading(true, 'กำลังบันทึกรูปแบบการจัดโต๊ะ...');
+  callGas('saveSeatingLayouts', STATE.token, { layouts: updatedList })
+    .then(function(res) {
+      STATE.layouts = res.data || updatedList;
+      pendingLayoutImages = { diagram: null, photo: null };
+      closeModal('layoutSettingModal');
+      renderAdminLayoutsList();
+      renderBookingLayoutCards();
+      Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: res.message, confirmButtonColor: '#0f4c81', timer: 1800 });
+    })
+    .catch(function(err) {
+      Swal.fire({ icon: 'error', title: 'ไม่สามารถบันทึกได้', text: err.message, confirmButtonColor: '#0f4c81' });
+    })
+    .finally(function() { setLoading(false); });
+}
+
+function deleteLayoutSetting(index) {
+  if (!STATE.layouts || STATE.layouts.length <= 1) {
+    Swal.fire({ icon: 'warning', title: 'ไม่สามารถลบได้', text: 'ระบบต้องมีรูปแบบการจัดโต๊ะอย่างน้อย 1 รูปแบบ', confirmButtonColor: '#0f4c81' });
+    return;
+  }
+  var target = STATE.layouts[index];
+  if (!target) return;
+
+  Swal.fire({
+    title: 'ยืนยันลบรูปแบบการจัดโต๊ะ?',
+    text: 'ต้องการลบ "' + target.name + '" ออกจากตัวเลือกหรือไม่?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ยืนยันลบ',
+    cancelButtonText: 'ยกเลิก'
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      var updatedList = STATE.layouts.filter(function(_, i) { return i !== index; });
+      setLoading(true, 'กำลังลบรูปแบบการจัดโต๊ะ...');
+      callGas('saveSeatingLayouts', STATE.token, { layouts: updatedList })
+        .then(function(res) {
+          STATE.layouts = res.data || updatedList;
+          renderAdminLayoutsList();
+          renderBookingLayoutCards();
+          showToast('ลบรูปแบบการจัดโต๊ะเรียบร้อยแล้ว', 'success');
+        })
+        .catch(function(err) {
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถลบได้', text: err.message, confirmButtonColor: '#0f4c81' });
+        })
+        .finally(function() { setLoading(false); });
+    }
+  });
+}
+
+function resetLayoutsToDefault() {
+  Swal.fire({
+    title: 'คืนค่ารูปแบบผังโต๊ะเริ่มต้น?',
+    text: 'ระบบจะคืนค่ารูปแบบผังโต๊ะทั้ง 5 แบบกลับเป็นค่ามาตรฐานเริ่มต้น',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#0f4c81',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ยืนยันคืนค่า',
+    cancelButtonText: 'ยกเลิก'
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      setLoading(true, 'กำลังคืนค่าเริ่มต้น...');
+      callGas('saveSeatingLayouts', STATE.token, { resetDefault: true })
+        .then(function(res) {
+          STATE.layouts = res.data || DEFAULT_LAYOUTS;
+          renderAdminLayoutsList();
+          renderBookingLayoutCards();
+          showToast('คืนค่ารูปแบบเริ่มต้นเรียบร้อยแล้ว', 'success');
+        })
+        .catch(function(err) {
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถคืนค่าได้', text: err.message, confirmButtonColor: '#0f4c81' });
+        })
+        .finally(function() { setLoading(false); });
+    }
+  });
+}
 function loadAdminAudit() {
   callGas('getAuditLogs', STATE.token, 100)
     .then(function(res) {
