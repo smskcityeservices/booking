@@ -1067,12 +1067,6 @@
   </style>
 </head>
 <body>
-<!-- Floating PWA Install Pill -->
-  <div id="pwaInstallPill" class="pwa-floating-pill" onclick="triggerPwaInstall()">
-    <i class="bi bi-phone-fill" style="font-size: 16px; color: #38bdf8;"></i>
-    <span>ติดตั้งเป็นแอปในอุปกรณ์</span>
-    <button type="button" class="pwa-close-btn" onclick="event.stopPropagation(); dismissPwaPill()" title="ปิด"><i class="bi bi-x"></i></button>
-  </div>
   <!-- Sidebar Navigation -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
@@ -1984,7 +1978,12 @@
   <!-- Flatpickr JS & Locale Th -->
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
-
+<!-- Floating PWA Install Pill -->
+  <div id="pwaInstallPill" class="pwa-floating-pill" onclick="triggerPwaInstall()">
+    <i class="bi bi-phone-fill" style="font-size: 16px; color: #38bdf8;"></i>
+    <span>ติดตั้งเป็นแอปในอุปกรณ์</span>
+    <button type="button" class="pwa-close-btn" onclick="event.stopPropagation(); dismissPwaPill()" title="ปิด"><i class="bi bi-x"></i></button>
+  </div>
   <!-- App Frontend Logic -->
   <script src="js/app.js"></script>
 </body>
