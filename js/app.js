@@ -22,6 +22,7 @@ var STATE = {
   departments: [],
   rooms: [],
   layouts: [],
+  meetingTypes: [],
   webAppUrl: '',
   calendarInstance: null,
   charts: {},
