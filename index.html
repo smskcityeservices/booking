@@ -1011,26 +1011,27 @@
       background-size: 400% 100%;
       animation: shimmer 1.4s ease infinite;
     }
-    /* ========================================================================
-     * Floating PWA Install Pill Button
+/* ========================================================================
+     * Floating PWA Install Pill Button (ปรับโทนสีเป็นสีน้ำเงินตามธีมระบบ)
      * ====================================================================== */
     .pwa-floating-pill {
       position: fixed;
       bottom: 24px;
       right: 24px;
       z-index: 1500;
-      background: linear-gradient(135deg, #0f4c81 0%, #0369a1 100%);
+      /* 🟢 เปลี่ยนเป็นโทนสีน้ำเงินตามธีมหลักของเว็บ (Primary) */
+      background: linear-gradient(135deg, #0f4c81 0%, #0a365f 100%);
       color: #ffffff;
       padding: 10px 16px 10px 18px;
       border-radius: 999px;
-      box-shadow: 0 10px 25px -5px rgba(15, 76, 129, 0.4);
+      box-shadow: 0 10px 25px -5px rgba(15, 76, 129, 0.45);
       display: flex;
       align-items: center;
       gap: 12px;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       transform: translateY(100px);
       opacity: 0;
       transition: transform 0.3s var(--ease-spring), opacity 0.3s ease;
@@ -1042,21 +1043,22 @@
     }
 
     .pwa-floating-pill:hover {
-      filter: brightness(1.1);
-      box-shadow: 0 15px 30px -5px rgba(15, 76, 129, 0.5);
+      filter: brightness(1.12);
+      box-shadow: 0 15px 30px -5px rgba(15, 76, 129, 0.6);
+      transform: translateY(-2px);
     }
 
     .pwa-close-btn {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.18);
       border: none;
       color: #fff;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 13px;
       cursor: pointer;
       transition: background 0.15s ease;
     }
@@ -1980,11 +1982,10 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
 <!-- Floating PWA Install Pill -->
   <div id="pwaInstallPill" class="pwa-floating-pill" onclick="triggerPwaInstall()">
-    <i class="bi bi-phone-fill" style="font-size: 16px; color: #38bdf8;"></i>
-    <span>ติดตั้งเป็นแอปในอุปกรณ์</span>
+    <i class="bi bi-display" style="font-size: 16px; color: #38bdf8;"></i>
+    <span>ติดตั้งเป็นแอป (ทางลัดบนเดสก์ท็อป)</span>
     <button type="button" class="pwa-close-btn" onclick="event.stopPropagation(); dismissPwaPill()" title="ปิด"><i class="bi bi-x"></i></button>
   </div>
-  <!-- App Frontend Logic -->
   <script src="js/app.js"></script>
 </body>
 </html>
