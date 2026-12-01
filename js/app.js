@@ -16,7 +16,7 @@ var GOOGLE_CLIENT_ID = "146666427453-ml6lhhnemb9l3ok4urr5oia8lr883e7j.apps.googl
  * Global State & Default Layouts
  * ======================================================================== */
 var STATE = {
-  token: sessionStorage.getItem('MRB_AUTH_TOKEN') || '', // ปิด Auto-login ข้ามเบราว์เซอร์
+  token: sessionStorage.getItem('MRB_AUTH_TOKEN') || localStorage.getItem('MRB_AUTH_TOKEN') || ''
   user: { authenticated: false, role: 'Guest', email: '', name: '', department: '', phone: '', googleLinked: false },
   settings: {},
   departments: [],
@@ -73,7 +73,20 @@ var DEFAULT_LAYOUTS = [
     photoUrl: "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=800&q=80"
   }
 ];
-
+function saveAuthToken(token, rememberMe) {
+  STATE.token = token || '';
+  if (!token) {
+    sessionStorage.removeItem('MRB_AUTH_TOKEN');
+    localStorage.removeItem('MRB_AUTH_TOKEN');
+    return;
+  }
+  sessionStorage.setItem('MRB_AUTH_TOKEN', token);
+  if (rememberMe) {
+    localStorage.setItem('MRB_AUTH_TOKEN', token);
+  } else {
+    localStorage.removeItem('MRB_AUTH_TOKEN');
+  }
+}
 /* ==========================================================================
  * Fetch API Bridge (เชื่อมต่อ Google Apps Script doPost API)
  * ======================================================================== */
@@ -87,10 +100,13 @@ function callGas(fnName) {
   var reqPayload = {};
 
   if (fnName === 'loginWithCredentials') {
-    reqPayload = { email: args[0], passcode: args[1] };
+    reqPayload = { email: args[0], passcode: args[1], rememberMe: Boolean(args[2]) };
   } else if (fnName === 'loginWithGoogle') {
     reqToken = '';
-    reqPayload = { idToken: (args[0] && args[0].idToken ? args[0].idToken : args[0]) };
+    reqPayload = {
+      idToken: (args[0] && args[0].idToken ? args[0].idToken : args[0]),
+      rememberMe: Boolean(args[0] && args[0].rememberMe)
+    };
   } else if (fnName === 'toggleGoogleBinding') {
     reqToken = args[0] || STATE.token;
     reqPayload = {
@@ -394,7 +410,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initialBookingId: urlParams.get('bookingId') || ''
   };
 
-  STATE.token = sessionStorage.getItem('MRB_AUTH_TOKEN') || '';
+  STATE.token = sessionStorage.getItem('MRB_AUTH_TOKEN') || localStorage.getItem('MRB_AUTH_TOKEN') || '';
   localStorage.removeItem('MRB_AUTH_TOKEN');
 
   bootstrapApp().then(function() {
@@ -411,6 +427,18 @@ function bootstrapApp() {
     .then(function(res) {
       var data = res.data;
       STATE.user = data.user;
+
+      // หากมี Token ค้างอยู่แต่เซสชันหมดอายุหรือถูกระงับสิทธิ์ ให้ล้าง Token ทิ้งอัตโนมัติ
+      if (STATE.token && (!data.user || !data.user.authenticated)) {
+        if (typeof saveAuthToken === 'function') {
+          saveAuthToken('', false);
+        } else {
+          STATE.token = '';
+          sessionStorage.removeItem('MRB_AUTH_TOKEN');
+          localStorage.removeItem('MRB_AUTH_TOKEN');
+        }
+      }
+
       STATE.settings = data.settings || {};
       STATE.departments = data.departments || [];
       STATE.rooms = data.rooms || [];
@@ -424,12 +452,12 @@ function bootstrapApp() {
         orgLabel.textContent = STATE.settings.ORG_NAME || 'เทศบาลเมืองสมุทรสงคราม';
       }
 
-      // 2. 🟢 แสดงผลรูปภาพโลโก้ทุกจุดทันทีตั้งแต่โหลดหน้าเว็บ (ป้องกันรูปรอยัลตี้/ไอคอนทับเมื่อรีเฟรช)
+      // 2. แสดงผลรูปภาพโลโก้ทุกจุดทันทีตั้งแต่โหลดหน้าเว็บ
       if (typeof updateSystemLogos === 'function') {
         updateSystemLogos(STATE.settings.ORG_LOGO_URL || '');
       }
 
-      // 3. เติมตัวเลือกใน Dropdowns ทั้งหมด
+      // 3. เติมตัวเลือกใน Dropdowns ทั้งหมด (รวมลักษณะการประชุม)
       populateDropdowns();
 
       // 4. เรนเดอร์การ์ดรูปแบบการจัดโต๊ะเก้าอี้ห้องประชุม
@@ -2119,10 +2147,12 @@ function switchAuthTab(mode) {
   var tabR = document.getElementById('authTabRegister');
   var formL = document.getElementById('loginForm');
   var formR = document.getElementById('registerForm');
+  var remBox = document.getElementById('loginRememberBox');
   if (tabL) tabL.classList.toggle('active', mode === 'login');
   if (tabR) tabR.classList.toggle('active', mode === 'register');
   if (formL) formL.style.display = (mode === 'login') ? 'block' : 'none';
   if (formR) formR.style.display = (mode === 'register') ? 'block' : 'none';
+  if (remBox) remBox.style.display = (mode === 'login') ? 'block' : 'none';
 }
 
 function updateAuthUI() {
@@ -2199,19 +2229,15 @@ function submitLogin(e) {
   setLoading(true, 'กำลังตรวจสอบสิทธิ์...');
   var email = document.getElementById('loginEmail').value.trim();
   var pass = document.getElementById('loginPass').value.trim();
+ var rememberEl = document.getElementById('rememberLoginCheck');
+  var rememberMe = rememberEl ? Boolean(rememberEl.checked) : true;
 
-  var btn = document.getElementById('btnLoginSubmit');
-  if (btn) btn.disabled = true;
-
-  callGas('loginWithCredentials', email, pass)
+  setLoading(true, 'กำลังตรวจสอบบัญชี Google...');
+  callGas('loginWithGoogle', { idToken: response.credential, rememberMe: rememberMe })
     .then(function(res) {
-      STATE.token = res.data.token;
-      sessionStorage.setItem('MRB_AUTH_TOKEN', STATE.token);
-      localStorage.removeItem('MRB_AUTH_TOKEN');
-
+      saveAuthToken(res.data.token, rememberMe);
       STATE.user = res.data.user;
       closeModal('loginModal');
-      document.getElementById('loginForm').reset();
       updateAuthUI();
       startNotificationPolling();
 
@@ -2231,13 +2257,7 @@ function submitLogin(e) {
     .catch(function(err) {
       var isPending = (err.message && (err.message.indexOf('รอผู้ดูแลระบบ') !== -1 || err.message.indexOf('รออนุมัติ') !== -1));
       if (isPending) {
-        Swal.fire({
-          icon: 'info',
-          title: 'อยู่ระหว่างรอการอนุมัติบัญชี',
-          text: err.message,
-          confirmButtonColor: '#0f4c81',
-          confirmButtonText: 'รับทราบ'
-        });
+        Swal.fire({ icon: 'info', title: 'อยู่ระหว่างรอการอนุมัติบัญชี', text: err.message, confirmButtonColor: '#0f4c81', confirmButtonText: 'รับทราบ' });
       } else {
         Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: err.message, confirmButtonColor: '#0f4c81' });
       }
@@ -2293,9 +2313,7 @@ function handleLogout() {
       callGas('logoutSession', STATE.token)
         .catch(function() {})
         .finally(function() {
-          sessionStorage.removeItem('MRB_AUTH_TOKEN');
-          localStorage.removeItem('MRB_AUTH_TOKEN');
-          STATE.token = '';
+          saveAuthToken('', false); // ล้างทั้ง sessionStorage และ localStorage
           STATE.user = { authenticated: false, role: 'Guest', email: '', name: '', department: '', phone: '', googleLinked: false };
           stopNotificationPolling();
           updateAuthUI();
@@ -3752,22 +3770,58 @@ function deleteMeetingType(index) {
  * ======================================================================== */
 var deferredPwaPrompt = null;
 
+function isRunningAsPwa() {
+  var urlParams = new URLSearchParams(window.location.search);
+  return (
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) ||
+    (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
+    (window.navigator.standalone === true) ||
+    (urlParams.get('pwa') === 'true')
+  );
+}
+
+function hidePwaPillCompletely() {
+  var pill = document.getElementById('pwaInstallPill');
+  if (pill) {
+    pill.classList.remove('show');
+    pill.style.display = 'none';
+  }
+}
+
 window.addEventListener('beforeinstallprompt', function(e) {
   e.preventDefault();
   deferredPwaPrompt = e;
 });
 
-// บังคับแสดงปุ่มลอยทันทีเมื่อหน้าเว็บโหลดเสร็จ (หากผู้ใช้ยังไม่เคยกดปิด)
+window.addEventListener('appinstalled', function() {
+  deferredPwaPrompt = null;
+  localStorage.setItem('PWA_INSTALLED_FLAG', 'true');
+  hidePwaPillCompletely();
+});
+
 document.addEventListener('DOMContentLoaded', function() {
+  // หากเปิดผ่านไอคอนแอปที่ติดตั้งแล้ว (Standalone / Home Screen) ให้ซ่อนปุ่มติดตั้งทันที
+  if (isRunningAsPwa()) {
+    localStorage.setItem('PWA_INSTALLED_FLAG', 'true');
+    hidePwaPillCompletely();
+    return;
+  }
+
   setTimeout(function() {
+    if (isRunningAsPwa()) {
+      hidePwaPillCompletely();
+      return;
+    }
     var dismissed = sessionStorage.getItem('PWA_PILL_DISMISSED');
     if (!dismissed) {
       var pill = document.getElementById('pwaInstallPill');
       if (pill) {
+        pill.style.display = 'flex';
         pill.classList.add('show');
       }
     }
-  }, 1000); // ดีเลย์ 1 วินาทีให้หน้าเว็บเรนเดอร์เสร็จเรียบร้อยก่อน
+  }, 900);
 });
 
 function triggerPwaInstall() {
