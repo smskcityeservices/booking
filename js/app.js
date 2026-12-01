@@ -2230,15 +2230,19 @@ function submitLogin(e) {
   setLoading(true, 'กำลังตรวจสอบสิทธิ์...');
   var email = document.getElementById('loginEmail').value.trim();
   var pass = document.getElementById('loginPass').value.trim();
- var rememberEl = document.getElementById('rememberLoginCheck');
+  var rememberEl = document.getElementById('rememberLoginCheck');
   var rememberMe = rememberEl ? Boolean(rememberEl.checked) : true;
 
-  setLoading(true, 'กำลังตรวจสอบบัญชี Google...');
-  callGas('loginWithGoogle', { idToken: response.credential, rememberMe: rememberMe })
+  var btn = document.getElementById('btnLoginSubmit');
+  if (btn) btn.disabled = true;
+
+  callGas('loginWithCredentials', email, pass, rememberMe)
     .then(function(res) {
       saveAuthToken(res.data.token, rememberMe);
+
       STATE.user = res.data.user;
       closeModal('loginModal');
+      document.getElementById('loginForm').reset();
       updateAuthUI();
       startNotificationPolling();
 
@@ -2258,7 +2262,13 @@ function submitLogin(e) {
     .catch(function(err) {
       var isPending = (err.message && (err.message.indexOf('รอผู้ดูแลระบบ') !== -1 || err.message.indexOf('รออนุมัติ') !== -1));
       if (isPending) {
-        Swal.fire({ icon: 'info', title: 'อยู่ระหว่างรอการอนุมัติบัญชี', text: err.message, confirmButtonColor: '#0f4c81', confirmButtonText: 'รับทราบ' });
+        Swal.fire({
+          icon: 'info',
+          title: 'อยู่ระหว่างรอการอนุมัติบัญชี',
+          text: err.message,
+          confirmButtonColor: '#0f4c81',
+          confirmButtonText: 'รับทราบ'
+        });
       } else {
         Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: err.message, confirmButtonColor: '#0f4c81' });
       }
@@ -2353,6 +2363,7 @@ function handleGoogleSignInCallback(response) {
     return;
   }
 
+  // กรณีผู้ใช้ล็อกอินอยู่แล้ว (กดผูกบัญชีจากหน้าโปรไฟล์)
   if (STATE.user && STATE.user.authenticated) {
     setLoading(true, 'กำลังผูกบัญชีเข้ากับ Google...');
     callGas('toggleGoogleBinding', STATE.token, { idToken: response.credential, actionType: 'link' })
@@ -2368,12 +2379,14 @@ function handleGoogleSignInCallback(response) {
     return;
   }
 
+  // กรณีเข้าสู่ระบบใหม่ด้วย Google
+  var rememberEl = document.getElementById('rememberLoginCheck');
+  var rememberMe = rememberEl ? Boolean(rememberEl.checked) : true;
+
   setLoading(true, 'กำลังตรวจสอบบัญชี Google...');
-  callGas('loginWithGoogle', { idToken: response.credential })
+  callGas('loginWithGoogle', { idToken: response.credential, rememberMe: rememberMe })
     .then(function(res) {
-      STATE.token = res.data.token;
-      sessionStorage.setItem('MRB_AUTH_TOKEN', STATE.token);
-      localStorage.removeItem('MRB_AUTH_TOKEN');
+      saveAuthToken(res.data.token, rememberMe);
 
       STATE.user = res.data.user;
       closeModal('loginModal');
