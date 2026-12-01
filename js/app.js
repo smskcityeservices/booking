@@ -16,7 +16,7 @@ var GOOGLE_CLIENT_ID = "146666427453-ml6lhhnemb9l3ok4urr5oia8lr883e7j.apps.googl
  * Global State & Default Layouts
  * ======================================================================== */
 var STATE = {
-  token: sessionStorage.getItem('MRB_AUTH_TOKEN') || localStorage.getItem('MRB_AUTH_TOKEN') || ''
+  token: sessionStorage.getItem('MRB_AUTH_TOKEN') || localStorage.getItem('MRB_AUTH_TOKEN') || '',
   user: { authenticated: false, role: 'Guest', email: '', name: '', department: '', phone: '', googleLinked: false },
   settings: {},
   departments: [],
