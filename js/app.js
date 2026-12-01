@@ -3772,6 +3772,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function triggerPwaInstall() {
   if (deferredPwaPrompt) {
+    // ถ้า Event พร้อมแล้ว ให้เรียกหน้าต่างติดตั้งของเบราว์เซอร์ขึ้นมาทันที
     deferredPwaPrompt.prompt();
     deferredPwaPrompt.userChoice.then(function(choiceResult) {
       if (choiceResult.outcome === 'accepted') {
@@ -3781,20 +3782,35 @@ function triggerPwaInstall() {
       dismissPwaPill();
     });
   } else {
-    // กรณีเบราว์เซอร์ยังไม่พร้อมยิง Prompt หรือเป็น iOS Safari ให้แสดงคำแนะนำการติดตั้งทันที
-    Swal.fire({
-      icon: 'info',
-      title: '📱 วิธีติดตั้งแอปพลิเคชัน',
-      html: '<div style="text-align: left; font-size: 14px; line-height: 1.6;">' +
-            '<strong>สำหรับ iOS (Safari):</strong><br>' +
-            '1. แตะปุ่มแชร์ (Share) ด้านล่างเบราว์เซอร์<br>' +
-            '2. เลื่อนหาแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong><br><br>' +
-            '<strong>สำหรับ Windows / macOS / Android:</strong><br>' +
-            'คลิกเมนูของเบราว์เซอร์ (จุดสามจุดมุมบนขวา) ➔ เลือก <strong>"ติดตั้งแอป (Install App)"</strong> หรือ "เพิ่มลงในหน้าจอหลัก"' +
-            '</div>',
-      confirmButtonColor: '#0f4c81',
-      confirmButtonText: 'เข้าใจแล้ว'
-    });
+    // 🟢 กรณีที่เบราว์เซอร์ยังไม่ยิง Event อัตโนมัติ (เช่น เพิ่งโหลดหน้าเว็บ)
+    // ให้ตรวจสอบว่าเบราว์เซอร์รองรับ PWA หรือไม่ หรือแนะนำวิธีติดตั้งที่มุมขวาบนของจอ
+    var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    
+    if (isMobile) {
+      Swal.fire({
+        icon: 'info',
+        title: '📱 วิธีเพิ่มเป็นแอปบนมือถือ',
+        html: '<div style="text-align: left; font-size: 14px; line-height: 1.6;">' +
+              '<strong>สำหรับ iOS (Safari):</strong> แตะปุ่มแชร์ ➔ เลือก <em>"เพิ่มไปยังหน้าจอโฮม"</em><br><br>' +
+              '<strong>สำหรับ Android (Chrome):</strong> แตะเมนู (จุดสามจุดมุมบนขวา) ➔ เลือก <em>"ติดตั้งแอป"</em> หรือ <em>"เพิ่มลงในหน้าจอหลัก"</em>' +
+              '</div>',
+        confirmButtonColor: '#0f4c81',
+        confirmButtonText: 'เข้าใจแล้ว'
+      });
+    } else {
+      // สำหรับคอมพิวเตอร์ (Windows/macOS) ให้แนะนำมองหาไอคอนติดตั้งที่แถบ URL ด้านบนขวา
+      Swal.fire({
+        icon: 'info',
+        title: '💻 วิธีติดตั้งบนเดสก์ท็อป',
+        html: '<div style="text-align: left; font-size: 14px; line-height: 1.6;">' +
+              'คุณสามารถติดตั้งระบบนี้เป็นแอปเดสก์ท็อปได้ง่ายๆ โดย:<br><br>' +
+              '1. มองหาไอคอนรูปจอคอมพิวเตอร์ที่มีลูกศรชี้ลง 🖥️ หรือสัญลักษณ์ <strong>(+)</strong> ที่มุมขวาของช่องกรอก URL (Address Bar) ด้านบน<br>' +
+              '2. หรือคลิกที่เมนูเบราว์เซอร์ (จุดสามจุดมุมบนขวา) ➔ เลือก <strong>"ติดตั้งระบบจองห้องประชุม..." (Install app)</strong>' +
+              '</div>',
+        confirmButtonColor: '#0f4c81',
+        confirmButtonText: 'รับทราบ'
+      });
+    }
   }
 }
 
