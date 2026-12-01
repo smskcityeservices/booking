@@ -3748,21 +3748,26 @@ function deleteMeetingType(index) {
   });
 }
 /* ==========================================================================
- * PWA (Progressive Web App) Installer & Floating Pill Logic
+ * PWA (Progressive Web App) Installer & Floating Pill Logic (บังคับแสดงตลอดเวลา)
  * ======================================================================== */
 var deferredPwaPrompt = null;
 
 window.addEventListener('beforeinstallprompt', function(e) {
-  // ป้องกันไม่ให้ Chrome ขึ้น Prompt อัตโนมัติ เพื่อให้เราควบคุมการแสดงปุ่มลอยเอง
   e.preventDefault();
   deferredPwaPrompt = e;
+});
 
-  // ตรวจสอบว่าผู้ใช้เคยกดปิดปุ่มลอยนี้ไปแล้วหรือยังใน Session นี้
-  var dismissed = sessionStorage.getItem('PWA_PILL_DISMISSED');
-  if (!dismissed) {
-    var pill = document.getElementById('pwaInstallPill');
-    if (pill) pill.classList.add('show');
-  }
+// บังคับแสดงปุ่มลอยทันทีเมื่อหน้าเว็บโหลดเสร็จ (หากผู้ใช้ยังไม่เคยกดปิด)
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(function() {
+    var dismissed = sessionStorage.getItem('PWA_PILL_DISMISSED');
+    if (!dismissed) {
+      var pill = document.getElementById('pwaInstallPill');
+      if (pill) {
+        pill.classList.add('show');
+      }
+    }
+  }, 1000); // ดีเลย์ 1 วินาทีให้หน้าเว็บเรนเดอร์เสร็จเรียบร้อยก่อน
 });
 
 function triggerPwaInstall() {
@@ -3776,14 +3781,15 @@ function triggerPwaInstall() {
       dismissPwaPill();
     });
   } else {
-    // กรณีเบราว์เซอร์ไม่รองรับ Prompt อัตโนมัติ (เช่น iOS Safari หรือเปิดผ่านบางเบราว์เซอร์)
+    // กรณีเบราว์เซอร์ยังไม่พร้อมยิง Prompt หรือเป็น iOS Safari ให้แสดงคำแนะนำการติดตั้งทันที
     Swal.fire({
       icon: 'info',
-      title: 'วิธีติดตั้งแอปพลิเคชัน',
+      title: '📱 วิธีติดตั้งแอปพลิเคชัน',
       html: '<div style="text-align: left; font-size: 14px; line-height: 1.6;">' +
-            '<strong>📱 สำหรับ iOS (Safari):</strong><br>' +
-            'แตะปุ่มแชร์ (Share) ด้านล่างเบราว์เซอร์ ➔ เลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong><br><br>' +
-            '<strong>💻 สำหรับ Windows / macOS / Android:</strong><br>' +
+            '<strong>สำหรับ iOS (Safari):</strong><br>' +
+            '1. แตะปุ่มแชร์ (Share) ด้านล่างเบราว์เซอร์<br>' +
+            '2. เลื่อนหาแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong><br><br>' +
+            '<strong>สำหรับ Windows / macOS / Android:</strong><br>' +
             'คลิกเมนูของเบราว์เซอร์ (จุดสามจุดมุมบนขวา) ➔ เลือก <strong>"ติดตั้งแอป (Install App)"</strong> หรือ "เพิ่มลงในหน้าจอหลัก"' +
             '</div>',
       confirmButtonColor: '#0f4c81',
@@ -3800,7 +3806,7 @@ function dismissPwaPill() {
   sessionStorage.setItem('PWA_PILL_DISMISSED', 'true');
 }
 
-// ลงทะเบียน Service Worker เมื่อโหลดหน้าเว็บเสร็จ
+// ลงทะเบียน Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('./sw.js').then(function(registration) {
@@ -3808,33 +3814,6 @@ if ('serviceWorker' in navigator) {
     }, function(err) {
       console.log('ServiceWorker registration failed: ', err);
     });
-  });
-}
-function resetMeetingTypesToDefault() {
-  Swal.fire({
-    title: 'คืนค่าลักษณะการประชุมเริ่มต้น?',
-    text: 'ระบบจะคืนค่าประเภท On-site, Online, Hybrid และการจับคู่ผังโต๊ะเริ่มต้น',
-    icon: 'question',
-    showCancelButton: true,
-    confirmButtonColor: '#0f4c81',
-    cancelButtonColor: '#64748b',
-    confirmButtonText: 'ยืนยันคืนค่า',
-    cancelButtonText: 'ยกเลิก'
-  }).then(function(result) {
-    if (result.isConfirmed) {
-      setLoading(true, 'กำลังคืนค่าเริ่มต้น...');
-      callGas('saveMeetingTypes', STATE.token, { resetDefault: true })
-        .then(function(res) {
-          STATE.meetingTypes = res.data || DEFAULT_MEETING_TYPES;
-          renderAdminMeetingTypesList();
-          populateMeetingTypeDropdown();
-          showToast('คืนค่าลักษณะการประชุมเริ่มต้นเรียบร้อยแล้ว', 'success');
-        })
-        .catch(function(err) {
-          Swal.fire({ icon: 'error', title: 'ไม่สามารถคืนค่าได้', text: err.message, confirmButtonColor: '#0f4c81' });
-        })
-        .finally(function() { setLoading(false); });
-    }
   });
 }
 function loadAdminAudit() {
