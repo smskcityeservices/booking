@@ -3747,7 +3747,69 @@ function deleteMeetingType(index) {
     }
   });
 }
+/* ==========================================================================
+ * PWA (Progressive Web App) Installer & Floating Pill Logic
+ * ======================================================================== */
+var deferredPwaPrompt = null;
 
+window.addEventListener('beforeinstallprompt', function(e) {
+  // ป้องกันไม่ให้ Chrome ขึ้น Prompt อัตโนมัติ เพื่อให้เราควบคุมการแสดงปุ่มลอยเอง
+  e.preventDefault();
+  deferredPwaPrompt = e;
+
+  // ตรวจสอบว่าผู้ใช้เคยกดปิดปุ่มลอยนี้ไปแล้วหรือยังใน Session นี้
+  var dismissed = sessionStorage.getItem('PWA_PILL_DISMISSED');
+  if (!dismissed) {
+    var pill = document.getElementById('pwaInstallPill');
+    if (pill) pill.classList.add('show');
+  }
+});
+
+function triggerPwaInstall() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    deferredPwaPrompt.userChoice.then(function(choiceResult) {
+      if (choiceResult.outcome === 'accepted') {
+        console.log('User accepted the PWA install prompt');
+      }
+      deferredPwaPrompt = null;
+      dismissPwaPill();
+    });
+  } else {
+    // กรณีเบราว์เซอร์ไม่รองรับ Prompt อัตโนมัติ (เช่น iOS Safari หรือเปิดผ่านบางเบราว์เซอร์)
+    Swal.fire({
+      icon: 'info',
+      title: 'วิธีติดตั้งแอปพลิเคชัน',
+      html: '<div style="text-align: left; font-size: 14px; line-height: 1.6;">' +
+            '<strong>📱 สำหรับ iOS (Safari):</strong><br>' +
+            'แตะปุ่มแชร์ (Share) ด้านล่างเบราว์เซอร์ ➔ เลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong><br><br>' +
+            '<strong>💻 สำหรับ Windows / macOS / Android:</strong><br>' +
+            'คลิกเมนูของเบราว์เซอร์ (จุดสามจุดมุมบนขวา) ➔ เลือก <strong>"ติดตั้งแอป (Install App)"</strong> หรือ "เพิ่มลงในหน้าจอหลัก"' +
+            '</div>',
+      confirmButtonColor: '#0f4c81',
+      confirmButtonText: 'เข้าใจแล้ว'
+    });
+  }
+}
+
+function dismissPwaPill() {
+  var pill = document.getElementById('pwaInstallPill');
+  if (pill) {
+    pill.classList.remove('show');
+  }
+  sessionStorage.setItem('PWA_PILL_DISMISSED', 'true');
+}
+
+// ลงทะเบียน Service Worker เมื่อโหลดหน้าเว็บเสร็จ
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').then(function(registration) {
+      console.log('ServiceWorker registration successful with scope: ', registration.scope);
+    }, function(err) {
+      console.log('ServiceWorker registration failed: ', err);
+    });
+  });
+}
 function resetMeetingTypesToDefault() {
   Swal.fire({
     title: 'คืนค่าลักษณะการประชุมเริ่มต้น?',
