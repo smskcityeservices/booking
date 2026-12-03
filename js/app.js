@@ -3353,25 +3353,42 @@ function removeUser(email) {
 /**
  * อัปเดตและแสดงรูปภาพโลโก้ในจุดต่างๆ ของระบบ
  */
+/**
+ * อัปเดตและแสดงรูปภาพโลโก้เทศบาลแทนที่ไอคอนในทุกจุดของระบบ
+ */
 function updateSystemLogos(logoUrl) {
-  var hasLogo = Boolean(logoUrl && logoUrl.trim().indexOf('http') === 0);
-  var cleanUrl = hasLogo ? logoUrl.trim() : '';
+  var hasLogo = Boolean(logoUrl && String(logoUrl).trim().indexOf('http') === 0);
+  var cleanUrl = hasLogo ? String(logoUrl).trim() : '';
 
-  // 1. Sidebar Brand
+  // 1. โลโก้ที่แถบ Sidebar ด้านข้าง (แทนที่ bi-building-fill-check)
   var sbImg = document.getElementById('sidebarLogoImg');
   var sbIcon = document.getElementById('sidebarLogoIcon');
   if (sbImg && sbIcon) {
     if (hasLogo) {
       sbImg.src = cleanUrl;
       sbImg.style.display = 'inline-block';
-      sbIcon.style.display = 'none';
+      sbIcon.style.display = 'none'; // ซ่อนไอคอนอาคาร
     } else {
       sbImg.style.display = 'none';
-      sbIcon.style.display = 'inline-block';
+      sbIcon.style.display = 'inline-block'; // แสดงไอคอนอาคารสำรอง
     }
   }
 
-  // 2. Kiosk Mode Header
+  // 2. โลโก้ที่หัวข้อส่วน Footer ด้านล่าง (แทนที่ bi-building-fill-check)
+  var ftImg = document.getElementById('footerLogoImg');
+  var ftIcon = document.getElementById('footerLogoIcon');
+  if (ftImg && ftIcon) {
+    if (hasLogo) {
+      ftImg.src = cleanUrl;
+      ftImg.style.display = 'inline-block';
+      ftIcon.style.display = 'none'; // ซ่อนไอคอนอาคาร
+    } else {
+      ftImg.style.display = 'none';
+      ftIcon.style.display = 'inline-block'; // แสดงไอคอนอาคารสำรอง
+    }
+  }
+
+  // 3. โลโก้หน้าจอ Kiosk Mode
   var kImg = document.getElementById('kioskLogoImg');
   if (kImg) {
     if (hasLogo) {
@@ -3382,7 +3399,7 @@ function updateSystemLogos(logoUrl) {
     }
   }
 
-  // 3. Login Modal
+  // 4. โลโก้ในหน้าต่างเข้าสู่ระบบ (Login Modal)
   var lImg = document.getElementById('loginLogoImg');
   if (lImg) {
     if (hasLogo) {
@@ -3393,7 +3410,7 @@ function updateSystemLogos(logoUrl) {
     }
   }
 
-  // 4. Setting Preview
+  // 5. พรีวิวรูปภาพในหน้าต่างตั้งค่าระบบ (Admin Settings)
   var setPrev = document.getElementById('settingLogoPreview');
   var setUrlInput = document.getElementById('setLogoUrl');
   if (setPrev) {
@@ -3404,7 +3421,7 @@ function updateSystemLogos(logoUrl) {
       setPrev.style.display = 'none';
     }
   }
-  if (setUrlInput && !setUrlInput.value) {
+  if (setUrlInput && (!setUrlInput.value || setUrlInput.value !== cleanUrl)) {
     setUrlInput.value = cleanUrl;
   }
 }
