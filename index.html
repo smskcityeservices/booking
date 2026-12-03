@@ -1070,6 +1070,158 @@
     .pwa-close-btn:hover {
       background: rgba(255, 255, 255, 0.35);
     }
+    /* ========================================================================
+     * Civic Taste Footer (ส่วนท้ายของระบบ)
+     * ====================================================================== */
+    .app-footer {
+      background: linear-gradient(180deg, #091e3a 0%, #061528 100%);
+      color: #94a3b8;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 35px 28px 24px;
+      margin-top: auto;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .footer-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1.3fr 1.2fr;
+      gap: 32px;
+    }
+
+    .footer-col-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .footer-version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-spring);
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer-version-pill:hover {
+      background: #38bdf8;
+      color: #091e3a;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .footer-contact-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .footer-contact-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #cbd5e1;
+    }
+
+    .footer-contact-list i {
+      color: #38bdf8;
+      font-size: 15px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .footer-contact-list a {
+      color: #cbd5e1;
+      text-decoration: none;
+      transition: color 0.16s ease;
+    }
+
+    .footer-contact-list a:hover {
+      color: #38bdf8;
+    }
+
+    /* Social Media Icons */
+    .footer-social-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .footer-social-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      text-decoration: none;
+      transition: all 0.2s var(--ease-spring);
+    }
+
+    .footer-social-btn:hover {
+      background: #0f4c81;
+      color: #ffffff;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    .footer-social-btn.fb:hover { background: #1877f2; border-color: #1877f2; }
+    .footer-social-btn.line:hover { background: #06c755; border-color: #06c755; }
+    .footer-social-btn.yt:hover { background: #ff0000; border-color: #ff0000; }
+    .footer-social-btn.web:hover { background: #0d9488; border-color: #0d9488; }
+
+    /* Bottom Copyright Bar */
+    .footer-bottom-bar {
+      max-width: 1440px;
+      margin: 24px auto 0;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+
+    @media (max-width: 900px) {
+      .footer-container {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .app-footer {
+        padding: 26px 16px 20px;
+      }
+      .footer-bottom-bar {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1726,6 +1878,96 @@
       </section>
 
     </main>
+    <!-- ==========================================================
+         App Footer (ส่วนท้ายของระบบ)
+         ========================================================== -->
+    <footer class="app-footer">
+      <div class="footer-container">
+        
+        <!-- คอลัมน์ที่ 1: ข้อมูลระบบและหน่วยงาน -->
+        <div>
+          <div class="footer-col-title">
+            <i class="bi bi-building-fill-check" style="color: #38bdf8;"></i>
+            <span id="footerOrgName">เทศบาลเมืองสมุทรสงคราม</span>
+          </div>
+          <p style="margin-bottom: 10px; color: #cbd5e1; font-size: 13.5px;">
+            <strong>ระบบจองห้องประชุมออนไลน์</strong> (Online Meeting Room Booking System)
+            <span class="footer-version-pill" onclick="showChangelogModal()" title="คลิกเพื่อดูบันทึกการปรับปรุงระบบ (Changelog)">
+              v4.6.0 <i class="bi bi-clock-history"></i>
+            </span>
+          </p>
+          <p style="font-size: 13px; color: #94a3b8; line-height: 1.55; margin-bottom: 12px;">
+            ระบบสารสนเทศเพื่อการบริหารจัดการห้องประชุมและการจัดสรรทรัพยากรภาครัฐ อำนวยความสะดวกแก่บุคลากรในการตรวจสอบห้องว่าง ขอใช้ห้องประชุม และแสดงผลคิวประชุมผ่านหน้าจออัจฉริยะ (Kiosk)
+          </p>
+          <div style="font-size: 12.5px; color: #94a3b8;">
+            <i class="bi bi-code-slash" style="color: #38bdf8;"></i> <strong>พัฒนาโดย:</strong> งานประชาสัมพันธ์ กองยุทธศาสตร์และงบประมาณ เทศบาลเมืองสมุทรสงคราม
+          </div>
+        </div>
+
+        <!-- คอลัมน์ที่ 2: ข้อมูลการติดต่อ (Contact Info) -->
+        <div>
+          <div class="footer-col-title">
+            <i class="bi bi-geo-alt-fill" style="color: #38bdf8;"></i> ข้อมูลการติดต่อ
+          </div>
+          <ul class="footer-contact-list">
+            <li>
+              <i class="bi bi-pin-map"></i>
+              <span>สำนักงานเทศบาลเมืองสมุทรสงคราม ถ.แม่กลอง ต.แม่กลอง อ.เมืองฯ จ.สมุทรสงคราม 75000</span>
+            </li>
+            <li>
+              <i class="bi bi-telephone-fill"></i>
+              <span>โทรศัพท์: <a href="tel:034766416">>034-766-416</a>, <a href="tel:034766416">034-766-416</a></span>
+            </li>
+            <li>
+              <i class="bi bi-envelope-fill"></i>
+              <span>อีเมลกลาง: <a href="mailto:saraban@smsk-city.go.th">saraban@smsk-city.go.th</a></span>
+            </li>
+            <li>
+              <i class="bi bi-clock"></i>
+              <span>เวลาทำการ: วันจันทร์ - ศุกร์ (08:30 - 16:30 น.)</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- คอลัมน์ที่ 3: ช่องทางออนไลน์ & โซเชียลมีเดีย -->
+        <div>
+          <div class="footer-col-title">
+            <i class="bi bi-share-fill" style="color: #38bdf8;"></i> ช่องทางออนไลน์
+          </div>
+          <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 8px;">
+            ติดตามข่าวสารและบริการดิจิทัลของเทศบาลเมืองสมุทรสงคราม
+          </p>
+          <div class="footer-social-wrap">
+            <a href="https://www.facebook.com/smskcity/" target="_blank" rel="noopener noreferrer" class="footer-social-btn fb" title="Facebook เทศบาลเมืองสมุทรสงคราม">
+              <i class="bi bi-facebook"></i>
+            </a>
+            <a href="https://line.me" target="_blank" rel="noopener noreferrer" class="footer-social-btn line" title="LINE Official Account">
+              <i class="bi bi-line"></i>
+            </a>
+            <a href="https://www.youtube.com/@SamutsongkhramMunicipality" target="_blank" rel="noopener noreferrer" class="footer-social-btn yt" title="YouTube Channel">
+              <i class="bi bi-youtube"></i>
+            </a>
+            <a href="https://www.smsk-city.go.th" target="_blank" rel="noopener noreferrer" class="footer-social-btn web" title="เว็บไซต์หลักเทศบาลเมืองสมุทรสงคราม">
+              <i class="bi bi-globe2"></i>
+            </a>
+          </div>
+          <div style="margin-top: 16px; font-size: 12px; color: #64748b;">
+            <i class="bi bi-shield-lock-fill" style="color: #10b981;"></i> ระบบปลอดภัยตามมาตรฐาน PDPA ภาครัฐ
+          </div>
+        </div>
+
+      </div>
+
+      <!-- แถบล่างสุด: ข้อความสงวนลิขสิทธิ์ -->
+      <div class="footer-bottom-bar">
+        <div>
+          &copy; 2026 เทศบาลเมืองสมุทรสงคราม. สงวนลิขสิทธิ์ทุกประการ. (All Rights Reserved)
+        </div>
+        <div>
+          <span>ขับเคลื่อนด้วยสถาปัตยกรรม Decoupled Headless GAS &bull; โฮสต์บน GitHub Pages</span>
+        </div>
+      </div>
+    </footer>
   </div>
 
   <!-- Modal: Login / Register -->
