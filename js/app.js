@@ -421,6 +421,9 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
+/**
+ * เริ่มต้นระบบและโหลดข้อมูลตั้งต้นทั้งหมดเข้าสู่แอปพลิเคชัน
+ */
 function bootstrapApp() {
   setLoading(true, 'กำลังเชื่อมต่อข้อมูลระบบ...');
 
@@ -429,7 +432,7 @@ function bootstrapApp() {
       var data = res.data;
       STATE.user = data.user;
 
-      // หากมี Token ค้างอยู่แต่เซสชันหมดอายุหรือถูกระงับสิทธิ์ ให้ล้าง Token ทิ้งอัตโนมัติ
+      // 1. ตรวจสอบเซสชัน: หากมี Token ค้างอยู่แต่หมดอายุหรือไม่ผ่าน ให้ล้าง Token ทิ้งอัตโนมัติ
       if (STATE.token && (!data.user || !data.user.authenticated)) {
         if (typeof saveAuthToken === 'function') {
           saveAuthToken('', false);
@@ -440,6 +443,7 @@ function bootstrapApp() {
         }
       }
 
+      // 2. เก็บ State ข้อมูลตั้งต้น
       STATE.settings = data.settings || {};
       STATE.departments = data.departments || [];
       STATE.rooms = data.rooms || [];
@@ -447,30 +451,28 @@ function bootstrapApp() {
       STATE.meetingTypes = (data.meetingTypes && data.meetingTypes.length > 0) ? data.meetingTypes : DEFAULT_MEETING_TYPES;
       STATE.webAppUrl = data.webAppUrl || '';
 
-      // 1. อัปเดตชื่อหน่วยงานบนหัวแถบเมนู
-      // อัปเดตชื่อหน่วยงานบนหัวแถบเมนู และ Footer
+      // 3. อัปเดตชื่อหน่วยงานบนหัวแถบเมนูด้านข้าง และส่วน Footer ด้านล่างสุด
+      var orgName = STATE.settings.ORG_NAME || 'เทศบาลเมืองสมุทรสงคราม';
       var orgLabel = document.getElementById('orgNameLabel');
       var footerOrg = document.getElementById('footerOrgName');
-      var orgName = STATE.settings.ORG_NAME || 'เทศบาลเมืองสมุทรสงคราม';
       if (orgLabel) orgLabel.textContent = orgName;
       if (footerOrg) footerOrg.textContent = orgName;
-            }
 
-      // 2. แสดงผลรูปภาพโลโก้ทุกจุดทันทีตั้งแต่โหลดหน้าเว็บ
+      // 4. แสดงผลรูปภาพโลโก้เทศบาลทุกจุดทันทีตั้งแต่เปิดเว็บ (Sidebar, Kiosk, Login)
       if (typeof updateSystemLogos === 'function') {
         updateSystemLogos(STATE.settings.ORG_LOGO_URL || '');
       }
 
-      // 3. เติมตัวเลือกใน Dropdowns ทั้งหมด (รวมลักษณะการประชุม)
+      // 5. เติมตัวเลือกใน Dropdowns ทั้งหมด (รวมทั้งหน่วยงาน, ห้องประชุม และลักษณะการประชุม)
       populateDropdowns();
 
-      // 4. เรนเดอร์การ์ดรูปแบบการจัดโต๊ะเก้าอี้ห้องประชุม
+      // 6. เรนเดอร์การ์ดรูปแบบการจัดโต๊ะเก้าอี้ห้องประชุม
       renderBookingLayoutCards();
 
-      // 5. อัปเดตสถานะผู้ใช้งาน (แสดง/ซ่อน เมนูตามสิทธิ์)
+      // 7. อัปเดตสถานะผู้ใช้งาน (แสดง/ซ่อน เมนูและปุ่มตามสิทธิ์ RBAC)
       updateAuthUI();
 
-      // 6. ตั้งค่าวันที่เริ่มต้นสำหรับช่องเลือกวัน (วันนี้เป็นต้นไป)
+      // 8. ตั้งค่าวันที่เริ่มต้นสำหรับช่องเลือกวัน (วันนี้เป็นต้นไป)
       var today = todayIso();
       ['availCheckDate', 'bkDate', 'searchDate'].forEach(function(id) {
         var input = document.getElementById(id);
@@ -480,7 +482,7 @@ function bootstrapApp() {
         }
       });
 
-      // 7. เปิดใช้งานปฏิทิน Flatpickr สไตล์ Modern (ภาษาไทยและปี พ.ศ.)
+      // 9. เปิดใช้งานปฏิทิน Flatpickr สไตล์ Modern (ภาษาไทยและปี พ.ศ.)
       if (typeof initModernThaiCalendar === 'function') {
         // ปฏิทินเช็คห้องว่างหน้าจอง (ด้านบน)
         initModernThaiCalendar('availCheckDate', function(selectedDate) {
@@ -498,18 +500,18 @@ function bootstrapApp() {
         }, true);
       }
 
-      // 8. สร้างตัวเลือกเวลาเริ่มต้น-สิ้นสุด (กรองเวลาในอดีตทิ้งอัตโนมัติหากเป็นวันนี้)
+      // 10. สร้างตัวเลือกเวลาเริ่มต้น-สิ้นสุด (กรองเวลาในอดีตทิ้งอัตโนมัติหากเป็นวันนี้)
       updateTimeSlotOptions();
 
-      // 9. เริ่มต้นระบบ Polling ตรวจสอบตัวเลข Badge แจ้งเตือน Real-time เบื้องหลัง
+      // 11. เริ่มต้นระบบ Background Polling ตรวจสอบแจ้งเตือน Real-time เบื้องหลัง (ทุก 15 วินาที)
       startNotificationPolling();
 
-      // 10. เริ่มต้นปุ่มเข้าสู่ระบบด้วย Google Account (GIS)
+      // 12. เริ่มต้นปุ่มเข้าสู่ระบบด้วย Google Account (GIS)
       if (typeof initGoogleIdentityServices === 'function') {
         setTimeout(initGoogleIdentityServices, 300);
       }
 
-      // 11. นำทางไปยังหน้าเป้าหมายเริ่มต้น (หรือเปิดรายละเอียดจาก QR Code)
+      // 13. นำทางไปยังหน้าเป้าหมายเริ่มต้น (หรือเปิดรายละเอียดจาก QR Code)
       var targetView = (window.APP_BOOT && window.APP_BOOT.initialPage && document.getElementById('view-' + window.APP_BOOT.initialPage))
         ? window.APP_BOOT.initialPage : 'dashboard';
       navigateTo(targetView);
