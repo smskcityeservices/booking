@@ -448,10 +448,13 @@ function bootstrapApp() {
       STATE.webAppUrl = data.webAppUrl || '';
 
       // 1. อัปเดตชื่อหน่วยงานบนหัวแถบเมนู
+      // อัปเดตชื่อหน่วยงานบนหัวแถบเมนู และ Footer
       var orgLabel = document.getElementById('orgNameLabel');
-      if (orgLabel) {
-        orgLabel.textContent = STATE.settings.ORG_NAME || 'เทศบาลเมืองสมุทรสงคราม';
-      }
+      var footerOrg = document.getElementById('footerOrgName');
+      var orgName = STATE.settings.ORG_NAME || 'เทศบาลเมืองสมุทรสงคราม';
+      if (orgLabel) orgLabel.textContent = orgName;
+      if (footerOrg) footerOrg.textContent = orgName;
+            }
 
       // 2. แสดงผลรูปภาพโลโก้ทุกจุดทันทีตั้งแต่โหลดหน้าเว็บ
       if (typeof updateSystemLogos === 'function') {
@@ -3898,6 +3901,91 @@ if ('serviceWorker' in navigator) {
     }, function(err) {
       console.log('ServiceWorker registration failed: ', err);
     });
+  });
+}
+/* ==========================================================================
+ * System Changelog & Version History Modal
+ * ======================================================================== */
+function showChangelogModal() {
+  var changelogHtml = [
+    '<div style="text-align: left; font-size: 13.5px; max-height: 420px; overflow-y: auto; padding-right: 6px; line-height: 1.65; color: #334155;">',
+      
+      // เวอร์ชัน v4.6.0 (ล่าสุด)
+      '<div style="border-left: 3px solid #0284c7; padding-left: 14px; margin-bottom: 18px;">',
+        '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
+          '<strong style="font-size: 15px; color: #0f4c81;">v4.6.0</strong>',
+          '<span style="background: #e0f2fe; color: #0369a1; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700;">ล่าสุด</span>',
+          '<small style="color: #64748b;">(ธันวาคม 2569)</small>',
+        '</div>',
+        '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
+          '<li>เพิ่มส่วน Footer มาตรฐาน แสดงข้อมูลหน่วยงาน ผู้พัฒนา และลิงก์โซเชียลมีเดีย</li>',
+          '<li>เพิ่มระบบติดตั้งเป็นแอป (PWA) บนเดสก์ท็อปและหน้าจอโฮมมือถือ พร้อมปุ่มลอยสไตล์ Pill</li>',
+          '<li>รองรับการคงสถานะเข้าสู่ระบบต่อเนื่อง (Persistent Session) 30 วัน ทั้ง Email/PIN และ Google</li>',
+          '<li>เพิ่มระบบตั้งค่าลักษณะการประชุม และการจับคู่แนะนำผังโต๊ะอัตโนมัติใน Admin Settings</li>',
+          '<li>ปรับปรุง UI ด้วยมาตรฐาน taste-design และเพิ่ม Skeleton Loading ในหน้า Dashboard</li>',
+          '<li>ย้ายการตั้งค่ารูปแบบผังโต๊ะและเก้าอี้ ให้เพิ่ม/ลบ/แก้ไขผ่าน Admin Settings ได้โดยตรง</li>',
+        '</ul>',
+      '</div>',
+
+      // เวอร์ชัน v4.5.0
+      '<div style="border-left: 3px solid #0d9488; padding-left: 14px; margin-bottom: 18px;">',
+        '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
+          '<strong style="font-size: 15px; color: #0f4c81;">v4.5.0</strong>',
+          '<small style="color: #64748b;">(พฤศจิกายน 2569)</small>',
+        '</div>',
+        '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
+          '<li>เพิ่มหน้าจอ Kiosk Mode แสดงผลขึ้นจอภาพหน้าห้องแบบ Fullscreen เรียลไทม์ พร้อมรายการจองถัดไป</li>',
+          '<li>ระบบกำหนดจำนวนรายการจองถัดไปใน Kiosk ได้ผ่านหน้าตั้งค่าระบบ (Settings)</li>',
+          '<li>รองรับการอัปโหลดรูปภาพตราสัญลักษณ์/โลโก้เทศบาล และแสดงผลอัตโนมัติทุกจุด</li>',
+        '</ul>',
+      '</div>',
+
+      // เวอร์ชัน v4.2.0
+      '<div style="border-left: 3px solid #16a34a; padding-left: 14px; margin-bottom: 18px;">',
+        '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
+          '<strong style="font-size: 15px; color: #0f4c81;">v4.2.0</strong>',
+          '<small style="color: #64748b;">(พฤศจิกายน 2569)</small>',
+        '</div>',
+        '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
+          '<li>เพิ่มกราฟสถิติการใช้งานแยกตามหน่วยงาน (Horizontal Bar) บนหน้า Dashboard</li>',
+          '<li>ปรับปรุงกล่องตรวจสอบสถานะห้องว่างสด (Real-time Live Banner) พร้อมช่วงเวลาแนะนำ</li>',
+          '<li>ปรับปรุงตัวเลข Badge เมนูรายการของฉัน ให้นับเฉพาะรายการที่รออนุมัติอย่างถูกต้อง</li>',
+        '</ul>',
+      '</div>',
+
+      // เวอร์ชัน v4.0.0
+      '<div style="border-left: 3px solid #8b5cf6; padding-left: 14px; margin-bottom: 18px;">',
+        '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
+          '<strong style="font-size: 15px; color: #0f4c81;">v4.0.0</strong>',
+          '<small style="color: #64748b;">(พฤศจิกายน 2569)</small>',
+        '</div>',
+        '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
+          '<li>ย้ายสถาปัตยกรรมสู่ Decoupled / Headless GAS โฮสต์บน GitHub Pages สื่อสารผ่าน fetch API</li>',
+          '<li>ระบบ Hybrid Authentication รองรับ Email/PIN SHA-256 และ Google Identity Services (GIS)</li>',
+          '<li>ปฏิทิน Flatpickr ภาษาไทย แสดงปี พ.ศ. และ FullCalendar รองรับมุมมอง Month, Week, Day, List</li>',
+          '<li>ผังโต๊ะประชุม 5 รูปแบบ สลับดูแปลนและภาพจริง พร้อมพิมพ์ใบขอใช้ห้องประชุม (PDF) และ QR Code</li>',
+        '</ul>',
+      '</div>',
+
+      // เวอร์ชัน v1.0.0 - v3.0.0
+      '<div style="border-left: 3px solid #cbd5e1; padding-left: 14px;">',
+        '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
+          '<strong style="font-size: 14.5px; color: #64748b;">v1.0.0 – v3.0.0</strong>',
+          '<small style="color: #94a3b8;">(ริเริ่มโครงการ)</small>',
+        '</div>',
+        '<p style="margin: 0; color: #64748b; font-size: 13px;">ระบบจองห้องประชุมเริ่มต้น, ระบบอนุมัติคำขอ, ซิงค์ Google Calendar และแจ้งเตือนทางอีเมลอัตโนมัติ</p>',
+      '</div>',
+
+    '</div>'
+  ].join('');
+
+  Swal.fire({
+    title: '📋 บันทึกการปรับปรุงระบบ (Changelog)',
+    html: changelogHtml,
+    icon: 'info',
+    confirmButtonColor: '#0f4c81',
+    confirmButtonText: 'ปิดหน้าต่าง',
+    width: '600px'
   });
 }
 function loadAdminAudit() {
