@@ -2055,9 +2055,326 @@ function downloadBookingPdf(bookingId) {
 }
 
 /* ==========================================================================
- * Calendar View (Month / Week / Day / List View)
+ * Calendar View: Horizontal Room Timeline + FullCalendar Toggle
  * ======================================================================== */
+var CALENDAR_VIEW_MODE = 'timeline'; // 'timeline' | 'fullcalendar'
+var TIMELINE_CURRENT_DATE = '';
+var TIMELINE_PICKER_READY = false;
+
+function hexToRgba_(hex, alpha) {
+  var c = String(hex || '#0f4c81').replace('#', '').trim();
+  if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+  if (!/^[0-9a-fA-F]{6}$/.test(c)) c = '0f4c81';
+  var r = parseInt(c.substring(0, 2), 16);
+  var g = parseInt(c.substring(2, 4), 16);
+  var b = parseInt(c.substring(4, 6), 16);
+  return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+}
+
+function formatFullThaiDate_(dateStr) {
+  if (!dateStr) return '-';
+  var p = String(dateStr).substring(0, 10).split('-');
+  if (p.length !== 3) return dateStr;
+  var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  var days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  var months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  return 'วัน' + days[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+}
+
+function initTimelineDatePicker_() {
+  if (!TIMELINE_CURRENT_DATE) TIMELINE_CURRENT_DATE = todayIso();
+  var inp = document.getElementById('timelineDateInput');
+  if (!inp) return;
+
+  if (!TIMELINE_PICKER_READY) {
+    inp.value = TIMELINE_CURRENT_DATE;
+    if (typeof initModernThaiCalendar === 'function') {
+      initModernThaiCalendar('timelineDateInput', function(selectedDate) {
+        if (selectedDate) {
+          TIMELINE_CURRENT_DATE = selectedDate;
+          updateTimelineDateHeader_();
+          loadRoomTimeline_();
+        }
+      }, true);
+    }
+    TIMELINE_PICKER_READY = true;
+  } else {
+    inp.value = TIMELINE_CURRENT_DATE;
+    if (inp._flatpickr) {
+      inp._flatpickr.setDate(TIMELINE_CURRENT_DATE, false);
+      if (typeof formatFlatpickrThaiYear_ === 'function') {
+        formatFlatpickrThaiYear_(inp._flatpickr);
+      }
+    }
+  }
+  updateTimelineDateHeader_();
+}
+
+function updateTimelineDateHeader_() {
+  var lbl = document.getElementById('timelineFullDateLabel');
+  if (lbl) lbl.textContent = formatFullThaiDate_(TIMELINE_CURRENT_DATE);
+}
+
+function shiftTimelineDate(deltaDays) {
+  if (!TIMELINE_CURRENT_DATE) TIMELINE_CURRENT_DATE = todayIso();
+  var p = TIMELINE_CURRENT_DATE.split('-');
+  var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  d.setDate(d.getDate() + deltaDays);
+  TIMELINE_CURRENT_DATE = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  initTimelineDatePicker_();
+  loadRoomTimeline_();
+}
+
+function goTimelineToday() {
+  TIMELINE_CURRENT_DATE = todayIso();
+  initTimelineDatePicker_();
+  loadRoomTimeline_();
+}
+
+function switchCalendarMode(mode) {
+  CALENDAR_VIEW_MODE = (mode === 'fullcalendar') ? 'fullcalendar' : 'timeline';
+  var tWrap = document.getElementById('timelineCalendarWrap');
+  var fWrap = document.getElementById('fullCalendarWrap');
+  var btnT = document.getElementById('btnCalModeTimeline');
+  var btnF = document.getElementById('btnCalModeFull');
+
+  if (tWrap) tWrap.style.display = (CALENDAR_VIEW_MODE === 'timeline') ? 'block' : 'none';
+  if (fWrap) fWrap.style.display = (CALENDAR_VIEW_MODE === 'fullcalendar') ? 'block' : 'none';
+  if (btnT) btnT.classList.toggle('active', CALENDAR_VIEW_MODE === 'timeline');
+  if (btnF) btnF.classList.toggle('active', CALENDAR_VIEW_MODE === 'fullcalendar');
+
+  loadCalendarEvents();
+}
+
 function loadCalendarEvents() {
+  if (CALENDAR_VIEW_MODE === 'timeline') {
+    initTimelineDatePicker_();
+    loadRoomTimeline_();
+  } else {
+    loadFullCalendarView_();
+  }
+}
+
+function assignTimelineLanes_(items) {
+  var sorted = items.slice().sort(function(a, b) {
+    return timeToMinutes(a.StartTime) - timeToMinutes(b.StartTime);
+  });
+  var laneEnds = [];
+  sorted.forEach(function(ev) {
+    var s = timeToMinutes(ev.StartTime);
+    var e = timeToMinutes(ev.EndTime);
+    var assigned = -1;
+    for (var i = 0; i < laneEnds.length; i++) {
+      if (s >= laneEnds[i]) {
+        assigned = i;
+        laneEnds[i] = e;
+        break;
+      }
+    }
+    if (assigned === -1) {
+      assigned = laneEnds.length;
+      laneEnds.push(e);
+    }
+    ev._lane = assigned;
+  });
+  return { items: sorted, laneCount: Math.max(1, laneEnds.length) };
+}
+
+function loadRoomTimeline_() {
+  var grid = document.getElementById('roomTimelineGrid');
+  if (!grid) return;
+
+  var dateStr = TIMELINE_CURRENT_DATE || todayIso();
+  var filterEl = document.getElementById('calendarRoomFilter');
+  var filterRoomId = filterEl ? filterEl.value : '';
+
+  grid.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--primary); font-weight: 600;">' +
+    '<span class="pulse-dots" aria-hidden="true"><span></span><span></span><span></span></span> กำลังโหลดตารางห้องประชุม...</div>';
+
+  callGas('searchBookings', STATE.token, { date: dateStr, roomId: filterRoomId })
+    .then(function(res) {
+      var allBookings = (res.data || []).filter(function(b) {
+        var st = String(b.EffectiveStatus || b.Status || '').trim();
+        return st === 'รออนุมัติ' || st === 'อนุมัติ' || st === 'เสร็จสิ้น';
+      });
+      renderRoomTimelineGrid_(dateStr, filterRoomId, allBookings);
+    })
+    .catch(function(err) {
+      grid.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--danger);">ไม่สามารถโหลดข้อมูลได้: ' + escapeHtml(err.message) + '</div>';
+    });
+}
+
+function renderRoomTimelineGrid_(dateStr, filterRoomId, bookings) {
+  var grid = document.getElementById('roomTimelineGrid');
+  if (!grid) return;
+
+  var rooms = (STATE.rooms || []).filter(function(r) {
+    return !filterRoomId || String(r.RoomID) === String(filterRoomId);
+  });
+
+  if (rooms.length === 0) {
+    grid.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--muted);">ไม่พบข้อมูลห้องประชุม</div>';
+    return;
+  }
+
+  var openMin = timeToMinutes(extractCleanTime(STATE.settings.OPEN_HOUR, '08:00'));
+  var closeMin = timeToMinutes(extractCleanTime(STATE.settings.CLOSE_HOUR, '17:00'));
+  var startHour = Math.floor(openMin / 60);
+  var endHour = Math.ceil(closeMin / 60);
+  if (endHour <= startHour) { startHour = 8; endHour = 17; }
+
+  var gridStartMin = startHour * 60;
+  var gridEndMin = endHour * 60;
+  var totalMins = gridEndMin - gridStartMin;
+
+  var today = todayIso();
+  var isToday = (dateStr === today);
+  var isPastDate = (dateStr < today);
+  var now = new Date();
+  var nowMins = now.getHours() * 60 + now.getMinutes();
+  var showNowLine = isToday && nowMins >= gridStartMin && nowMins <= gridEndMin;
+  var nowLeftPct = showNowLine ? (((nowMins - gridStartMin) / totalMins) * 100) : 0;
+
+  // แถวหัวตารางเวลา (ชั่วโมงละ 1 ช่อง)
+  var headerHtml = '<div class="rt-row rt-row-header">' +
+    '<div class="rt-room-col">ห้อง / เวลา</div>' +
+    '<div class="rt-track-col">';
+  for (var h = startHour; h < endHour; h++) {
+    headerHtml += '<div class="rt-hour-head">' + ('0' + h).slice(-2) + ':00</div>';
+  }
+  if (showNowLine) {
+    headerHtml += '<div class="rt-now-line" style="left:' + nowLeftPct.toFixed(3) + '%; top: auto; height: 10px;"><span class="rt-now-dot" style="top:-3px;"></span></div>';
+  }
+  headerHtml += '</div></div>';
+
+  // แถวของแต่ละห้องประชุม
+  var rowsHtml = '';
+  rooms.forEach(function(r) {
+    var rColor = r.Color || '#0f4c81';
+    var roomBookings = bookings.filter(function(b) {
+      return String(b.RoomID).trim() === String(r.RoomID).trim();
+    });
+
+    var laid = assignTimelineLanes_(roomBookings);
+    var laneHeight = 62;
+    var rowPad = 8;
+    var rowHeight = Math.max(78, laid.laneCount * laneHeight + rowPad * 2);
+
+    var metaParts = [r.Capacity + ' ที่นั่ง'];
+    if (r.Floor) metaParts.push(r.Floor);
+    else if (r.Building) metaParts.push(r.Building);
+
+    rowsHtml += '<div class="rt-row" style="min-height:' + rowHeight + 'px;">' +
+      '<div class="rt-room-col">' +
+        '<div class="rt-room-name"><span class="rt-room-dot" style="background:' + escapeHtml(rColor) + ';"></span>' + escapeHtml(r.RoomName) + '</div>' +
+        '<div class="rt-room-meta">' + escapeHtml(metaParts.join(' · ')) + '</div>' +
+      '</div>' +
+      '<div class="rt-track-col" style="height:' + rowHeight + 'px;">';
+
+    // ช่องว่างคลิกจองได้ทีละ 30 นาที
+    for (var m = gridStartMin; m < gridEndMin; m += 30) {
+      var isHalf = (m % 60 === 0);
+      var slotPast = isPastDate || (isToday && m <= nowMins);
+      var slotTimeStr = minutesToTime(m);
+      rowsHtml += '<div class="rt-slot' + (isHalf ? ' is-half' : '') + (slotPast ? ' is-past' : '') + '" ' +
+        'title="' + (slotPast ? 'เลยเวลาจองแล้ว' : ('คลิกเพื่อจอง ' + escapeHtml(r.RoomName) + ' เวลา ' + slotTimeStr + ' น.')) + '" ' +
+        'onclick="quickBookFromTimeline(\'' + escapeHtml(r.RoomID) + '\', \'' + escapeHtml(dateStr) + '\', ' + m + ')"></div>';
+    }
+
+    // แถบสีรายการจอง
+    laid.items.forEach(function(b) {
+      var bStart = timeToMinutes(b.StartTime);
+      var bEnd = timeToMinutes(b.EndTime);
+      if (bEnd <= gridStartMin || bStart >= gridEndMin) return;
+
+      var clampS = Math.max(gridStartMin, bStart);
+      var clampE = Math.min(gridEndMin, bEnd);
+      var leftPct = ((clampS - gridStartMin) / totalMins) * 100;
+      var widthPct = Math.max(2, ((clampE - clampS) / totalMins) * 100);
+      var topPx = rowPad + b._lane * laneHeight;
+      var heightPx = laneHeight - 6;
+
+      var st = String(b.EffectiveStatus || b.Status || '').trim();
+      var isPending = (st === 'รออนุมัติ');
+      var bgTint = hexToRgba_(rColor, isPending ? 0.16 : 0.24);
+      var borderCol = hexToRgba_(rColor, isPending ? 0.8 : 0.65);
+
+      var tooltip = b.Topic + ' (' + b.StartTime + '-' + b.EndTime + ' น.) โดย ' + (b.BookerName || '-') +
+        (b.Department ? ' (' + b.Department + ')' : '') + ' [' + st + ']';
+
+      rowsHtml += '<div class="rt-event' + (isPending ? ' is-pending' : '') + '" ' +
+        'style="left:calc(' + leftPct.toFixed(3) + '% + 2px); width:calc(' + widthPct.toFixed(3) + '% - 4px); ' +
+        'top:' + topPx + 'px; height:' + heightPx + 'px; ' +
+        'background-color:' + bgTint + '; border:1.5px solid ' + borderCol + '; border-left:4px solid ' + escapeHtml(rColor) + ';" ' +
+        'title="' + escapeHtml(tooltip) + '" ' +
+        'onclick="event.stopPropagation(); openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')">' +
+          '<div class="rt-ev-topic">' + escapeHtml(b.Topic) + '</div>' +
+          '<div class="rt-ev-time">' + escapeHtml(b.StartTime) + '-' + escapeHtml(b.EndTime) + '</div>' +
+          '<div class="rt-ev-booker">' + escapeHtml(b.BookerName || '') + '</div>' +
+      '</div>';
+    });
+
+    // เส้นแดงแสดงเวลาปัจจุบัน
+    if (showNowLine) {
+      rowsHtml += '<div class="rt-now-line" style="left:' + nowLeftPct.toFixed(3) + '%;"></div>';
+    }
+
+    rowsHtml += '</div></div>';
+  });
+
+  grid.innerHTML = headerHtml + rowsHtml;
+}
+
+function quickBookFromTimeline(roomId, dateStr, startMin) {
+  var today = todayIso();
+  var now = new Date();
+  var nowMins = now.getHours() * 60 + now.getMinutes();
+
+  if (dateStr < today || (dateStr === today && startMin <= nowMins)) {
+    showToast('ไม่สามารถจองช่วงเวลาที่ผ่านไปแล้วได้', 'warning');
+    return;
+  }
+
+  if (!STATE.user || !STATE.user.authenticated) {
+    Swal.fire({
+      icon: 'info',
+      title: 'ต้องเข้าสู่ระบบก่อน',
+      text: 'กรุณาเข้าสู่ระบบบุคลากรเพื่อทำการจองห้องประชุม',
+      confirmButtonColor: '#0f4c81',
+      confirmButtonText: 'เข้าสู่ระบบ'
+    }).then(function() {
+      openLoginModal();
+    });
+    return;
+  }
+
+  var closeMin = timeToMinutes(extractCleanTime(STATE.settings.CLOSE_HOUR, '20:00'));
+  var startStr = minutesToTime(startMin);
+  var endStr = minutesToTime(Math.min(closeMin, startMin + 60));
+
+  navigateTo('booking');
+  setTimeout(function() {
+    handleDateSelectionChange(dateStr);
+    selectRoomFromAvail(roomId);
+    var startEl = document.getElementById('bkStart');
+    var endEl = document.getElementById('bkEnd');
+    if (startEl) {
+      ensureTimeOptionExists(startEl, startStr);
+      startEl.value = startStr;
+      rebuildEndTimeOptions();
+    }
+    if (endEl) {
+      ensureTimeOptionExists(endEl, endStr);
+      endEl.value = endStr;
+    }
+    document.querySelectorAll('.time-preset-btn').forEach(function(b) { b.classList.remove('active'); });
+    updateDurationBadge();
+    triggerAutoCheckAvailability();
+    showToast('เลือกช่วงเวลา ' + startStr + ' - ' + endStr + ' น. แล้ว', 'info');
+  }, 150);
+}
+
+function loadFullCalendarView_() {
   var filterEl = document.getElementById('calendarRoomFilter');
   var roomId = filterEl ? filterEl.value : '';
   var legendEl = document.getElementById('calendarLegend');
