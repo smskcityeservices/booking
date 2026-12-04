@@ -385,9 +385,14 @@ function minutesToTime(mins) {
   return ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + (mins % 60)).slice(-2);
 }
 
+/**
+ * ดึงเฉพาะค่าเวลา HH:mm ที่ถูกต้อง หากไม่พบจะคืนค่าเริ่มต้น (defaultTime)
+ */
 function extractCleanTime(val, defaultTime) {
   var m = String(val || '').match(/(\d{1,2}):(\d{2})/);
-  return m ? (('0' + parseInt(m[1], 10)).slice(-2) + ':' + ('0' + parseInt(m[2], 10)).slice(-2)) : (defaultTime || '07:00');
+  return m 
+    ? (('0' + parseInt(m[1], 10)).slice(-2) + ':' + ('0' + parseInt(m[2], 10)).slice(-2)) 
+    : (defaultTime || '07:00');
 }
 
 function ensureTimeOptionExists(selectEl, timeVal) {
