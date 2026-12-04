@@ -637,6 +637,7 @@ function navigateTo(view) {
     rooms: 'ข้อมูลห้องประชุมทั้งหมด',
     mybookings: 'รายการจองของฉัน',
     stats: 'สถิติและค้นหารายการจอง',
+    report: 'รายงานการใช้ห้องประชุม',
     admin: 'จัดการระบบและอนุมัติการจอง',
     kiosk: 'ระบบแสดงสถานะห้องประชุมหน้าห้อง (Kiosk)',
     manual: 'คู่มือการใช้งานระบบ'
@@ -653,6 +654,7 @@ function navigateTo(view) {
   else if (view === 'rooms') renderRoomsDirectory();
   else if (view === 'mybookings') loadMyBookings();
   else if (view === 'stats') runBookingSearch();
+  else if (view === 'report') initUsageReportView();
   else if (view === 'admin') loadAdminView();
   else if (view === 'kiosk') loadKioskData();
 }
@@ -4455,6 +4457,232 @@ function showChangelogModal() {
     confirmButtonText: 'ปิดหน้าต่าง',
     width: '600px'
   });
+}
+/* ==========================================================================
+* Meeting Room Usage Report View Controller
+* ======================================================================== */
+var RPT_INITIALIZED = false;
+var rptChartMonthInstance = null;
+var rptChartDayInstance = null;
+
+function initUsageReportView() {
+if (!RPT_INITIALIZED) {
+ // กำหนดค่าเริ่มต้นเป็น "เดือนนี้"
+ var now = new Date();
+ var y = now.getFullYear();
+ var m = ('0' + (now.getMonth() + 1)).slice(-2);
+ var startOfMonth = y + '-' + m + '-01';
+ var lastDay = new Date(y, now.getMonth() + 1, 0).getDate();
+ var endOfMonth = y + '-' + m + '-' + ('0' + lastDay).slice(-2);
+
+ var startInput = document.getElementById('reportStartDate');
+ var endInput = document.getElementById('reportEndDate');
+ if (startInput) startInput.value = startOfMonth;
+ if (endInput) endInput.value = endOfMonth;
+
+ if (typeof initModernThaiCalendar === 'function') {
+   initModernThaiCalendar('reportStartDate', function(selectedDate) {
+     clearReportPresetActive_();
+   }, true);
+
+   initModernThaiCalendar('reportEndDate', function(selectedDate) {
+     clearReportPresetActive_();
+   }, true);
+ }
+ RPT_INITIALIZED = true;
+}
+
+loadUsageReportData();
+}
+
+function clearReportPresetActive_() {
+document.querySelectorAll('.report-preset-btn').forEach(function(b) {
+ b.classList.remove('active');
+});
+}
+
+function setReportDatePreset(preset, btn) {
+clearReportPresetActive_();
+if (btn) btn.classList.add('active');
+
+var now = new Date();
+var startStr = '';
+var endStr = '';
+
+if (preset === 'thisMonth') {
+ var y = now.getFullYear();
+ var m = ('0' + (now.getMonth() + 1)).slice(-2);
+ startStr = y + '-' + m + '-01';
+ var lastDay = new Date(y, now.getMonth() + 1, 0).getDate();
+ endStr = y + '-' + m + '-' + ('0' + lastDay).slice(-2);
+} else if (preset === 'lastMonth') {
+ var prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+ var py = prevMonthDate.getFullYear();
+ var pm = ('0' + (prevMonthDate.getMonth() + 1)).slice(-2);
+ startStr = py + '-' + pm + '-01';
+ var pLastDay = new Date(py, prevMonthDate.getMonth() + 1, 0).getDate();
+ endStr = py + '-' + pm + '-' + ('0' + pLastDay).slice(-2);
+} else if (preset === 'fiscalYear') {
+ // ปีงบประมาณไทย: 1 ต.ค. (ปีก่อนหน้า) ถึง 30 ก.ย. (ปีงบประมาณปัจจุบัน)
+ var curMonth = now.getMonth() + 1;
+ var curYear = now.getFullYear();
+ var fyStartYear = (curMonth >= 10) ? curYear : curYear - 1;
+ var fyEndYear = fyStartYear + 1;
+ startStr = fyStartYear + '-10-01';
+ endStr = fyEndYear + '-09-30';
+}
+
+var sInp = document.getElementById('reportStartDate');
+var eInp = document.getElementById('reportEndDate');
+if (sInp) {
+ sInp.value = startStr;
+ if (sInp._flatpickr) {
+   sInp._flatpickr.setDate(startStr, false);
+   if (typeof formatFlatpickrThaiYear_ === 'function') formatFlatpickrThaiYear_(sInp._flatpickr);
+ }
+}
+if (eInp) {
+ eInp.value = endStr;
+ if (eInp._flatpickr) {
+   eInp._flatpickr.setDate(endStr, false);
+   if (typeof formatFlatpickrThaiYear_ === 'function') formatFlatpickrThaiYear_(eInp._flatpickr);
+ }
+}
+
+loadUsageReportData();
+}
+
+function loadUsageReportData() {
+var sDate = document.getElementById('reportStartDate') ? document.getElementById('reportStartDate').value : '';
+var eDate = document.getElementById('reportEndDate') ? document.getElementById('reportEndDate').value : '';
+
+setLoading(true, 'กำลังประมวลผลรายงานสถิติ...');
+
+callGas('getUsageReportData', STATE.token, { startDate: sDate, endDate: eDate })
+ .then(function(res) {
+   var d = res.data;
+   var kpis = d.kpis || {};
+
+   // 1. อัปเดต 4 KPIs
+   var elAppr = document.getElementById('rptKpiApproved');
+   var elHours = document.getElementById('rptKpiHours');
+   var elRate = document.getElementById('rptKpiRate');
+   var elCanc = document.getElementById('rptKpiCancelled');
+
+   if (elAppr) elAppr.textContent = kpis.approvedCount || 0;
+   if (elHours) elHours.textContent = kpis.totalHours || 0;
+   if (elRate) elRate.textContent = (kpis.utilizationRate || 0) + '%';
+   if (elCanc) elCanc.textContent = kpis.cancelledCount || 0;
+
+   // 2. เรนเดอร์ Progress Bar: การใช้งานแต่ละห้อง
+   renderUsageProgressBarList_('rptRoomUsageBars', d.roomUsage || []);
+
+   // 3. เรนเดอร์ Progress Bar: หน่วยงานที่ใช้ห้อง
+   renderUsageProgressBarList_('rptDeptUsageBars', d.deptUsage || []);
+
+   // 4. เรนเดอร์กราฟแท่ง: จำนวนครั้งรายเดือน
+   renderReportMonthChart_(d.byMonth || { labels: [], values: [] });
+
+   // 5. เรนเดอร์กราฟแท่ง: วันในสัปดาห์ที่ใช้บ่อย
+   renderReportDayChart_(d.byDayOfWeek || { labels: [], values: [] });
+ })
+ .catch(function(err) {
+   showToast(err.message, 'error');
+ })
+ .finally(function() {
+   setLoading(false);
+ });
+}
+
+function renderUsageProgressBarList_(containerId, list) {
+var container = document.getElementById(containerId);
+if (!container) return;
+
+if (!list || list.length === 0) {
+ container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:20px;">ไม่มีข้อมูลการใช้งานในช่วงเวลานี้</div>';
+ return;
+}
+
+// หาค่าชั่วโมงสูงสุดเพื่อคำนวณความยาวแถบ
+var maxHours = 0;
+list.forEach(function(x) { if (x.hours > maxHours) maxHours = x.hours; });
+if (maxHours === 0) maxHours = 1;
+
+var html = '';
+list.slice(0, 8).forEach(function(item) {
+ var pct = Math.min(100, Math.round((item.hours / maxHours) * 100));
+ html += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px;">' +
+   '<div style="width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--ink);">' +
+     escapeHtml(item.name) +
+   '</div>' +
+   '<div style="flex-grow: 1; height: 16px; background: #e2e8f0; border-radius: 999px; overflow: hidden; position: relative;">' +
+     '<div style="width: ' + pct + '%; height: 100%; background: linear-gradient(90deg, #10b981 0%, #0d9488 100%); border-radius: 999px; transition: width 0.4s ease;"></div>' +
+   '</div>' +
+   '<div style="width: 48px; text-align: right; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;">' +
+     item.hours + ' ชม.' +
+   '</div>' +
+ '</div>';
+});
+
+container.innerHTML = html;
+}
+
+function renderReportMonthChart_(data) {
+var ctx = document.getElementById('rptChartByMonth');
+if (!ctx) return;
+if (rptChartMonthInstance) rptChartMonthInstance.destroy();
+
+rptChartMonthInstance = new Chart(ctx, {
+ type: 'bar',
+ data: {
+   labels: data.labels,
+   datasets: [{
+     label: 'จำนวนครั้ง',
+     data: data.values,
+     backgroundColor: '#10b981',
+     borderRadius: 6,
+     barThickness: 28
+   }]
+ },
+ options: {
+   responsive: true,
+   maintainAspectRatio: false,
+   plugins: { legend: { display: false } },
+   scales: {
+     y: { beginAtZero: true, ticks: { precision: 0 } },
+     x: { grid: { display: false } }
+   }
+ }
+});
+}
+
+function renderReportDayChart_(data) {
+var ctx = document.getElementById('rptChartByDayOfWeek');
+if (!ctx) return;
+if (rptChartDayInstance) rptChartDayInstance.destroy();
+
+rptChartDayInstance = new Chart(ctx, {
+ type: 'bar',
+ data: {
+   labels: data.labels,
+   datasets: [{
+     label: 'จำนวนครั้ง',
+     data: data.values,
+     backgroundColor: '#0284c7',
+     borderRadius: 6,
+     barThickness: 22
+   }]
+ },
+ options: {
+   responsive: true,
+   maintainAspectRatio: false,
+   plugins: { legend: { display: false } },
+   scales: {
+     y: { beginAtZero: true, ticks: { precision: 0 } },
+     x: { grid: { display: false } }
+   }
+ }
+});
 }
 function loadAdminAudit() {
   callGas('getAuditLogs', STATE.token, 100)
