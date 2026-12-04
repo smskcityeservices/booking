@@ -124,7 +124,7 @@ function callGas(fnName) {
     reqPayload = { roomId: args[0] || '' };
   } else if (fnName === 'getRooms') {
     reqPayload = { includeInactive: Boolean(args[0]) };
-  } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts', 'saveMeetingTypes'].indexOf(fnName) !== -1) {
+   } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts', 'saveMeetingTypes', 'getUsageReportData'].indexOf(fnName) !== -1) {
     reqToken = args[0] || STATE.token;
     reqPayload = args[1] || {};
   } else if (fnName === 'cancelBooking') {
@@ -4558,46 +4558,84 @@ if (eInp) {
 loadUsageReportData();
 }
 
+/**
+ * ตัวช่วยแปลงข้อความวันที่หน้าจอเป็น YYYY-MM-DD (ค.ศ.) สำหรับส่งให้ API
+ */
+function normalizeDateInputToIso_(inputElementId) {
+  var el = document.getElementById(inputElementId);
+  if (!el) return "";
+
+  // ถ้าใช้ Flatpickr ให้ดึงจาก selectedDates โดยตรง
+  if (el._flatpickr && el._flatpickr.selectedDates && el._flatpickr.selectedDates.length > 0) {
+    var d = el._flatpickr.selectedDates[0];
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+
+  var s = String(el.value || "").trim();
+  // ถ้าเป็น DD/MM/YYYY เช่น 01/12/2026 หรือ 01/12/2569
+  var dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) {
+    var day = ("0" + dmy[1]).slice(-2);
+    var month = ("0" + dmy[2]).slice(-2);
+    var year = parseInt(dmy[3], 10);
+    if (year > 2400) year -= 543;
+    return year + "-" + month + "-" + day;
+  }
+
+  // ถ้าเป็น YYYY-MM-DD
+  var ymd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (ymd) {
+    var y = parseInt(ymd[1], 10);
+    if (y > 2400) y -= 543;
+    var m = ("0" + ymd[2]).slice(-2);
+    var d = ("0" + ymd[3]).slice(-2);
+    return y + "-" + m + "-" + d;
+  }
+
+  return s.substring(0, 10);
+}
+
 function loadUsageReportData() {
-var sDate = document.getElementById('reportStartDate') ? document.getElementById('reportStartDate').value : '';
-var eDate = document.getElementById('reportEndDate') ? document.getElementById('reportEndDate').value : '';
+  var sDate = normalizeDateInputToIso_('reportStartDate');
+  var eDate = normalizeDateInputToIso_('reportEndDate');
 
-setLoading(true, 'กำลังประมวลผลรายงานสถิติ...');
+  setLoading(true, 'กำลังประมวลผลรายงานสถิติ...');
 
-callGas('getUsageReportData', STATE.token, { startDate: sDate, endDate: eDate })
- .then(function(res) {
-   var d = res.data;
-   var kpis = d.kpis || {};
+  // 🟢 ส่ง startDate และ endDate ที่เป็น YYYY-MM-DD ที่ได้มาตรฐาน
+  callGas('getUsageReportData', STATE.token, { startDate: sDate, endDate: eDate })
+    .then(function(res) {
+      var d = res.data;
+      var kpis = d.kpis || {};
 
-   // 1. อัปเดต 4 KPIs
-   var elAppr = document.getElementById('rptKpiApproved');
-   var elHours = document.getElementById('rptKpiHours');
-   var elRate = document.getElementById('rptKpiRate');
-   var elCanc = document.getElementById('rptKpiCancelled');
+      // 1. อัปเดต 4 KPIs สรุป
+      var elAppr = document.getElementById('rptKpiApproved');
+      var elHours = document.getElementById('rptKpiHours');
+      var elRate = document.getElementById('rptKpiRate');
+      var elCanc = document.getElementById('rptKpiCancelled');
 
-   if (elAppr) elAppr.textContent = kpis.approvedCount || 0;
-   if (elHours) elHours.textContent = kpis.totalHours || 0;
-   if (elRate) elRate.textContent = (kpis.utilizationRate || 0) + '%';
-   if (elCanc) elCanc.textContent = kpis.cancelledCount || 0;
+      if (elAppr) elAppr.textContent = kpis.approvedCount || 0;
+      if (elHours) elHours.textContent = kpis.totalHours || 0;
+      if (elRate) elRate.textContent = (kpis.utilizationRate || 0) + '%';
+      if (elCanc) elCanc.textContent = kpis.cancelledCount || 0;
 
-   // 2. เรนเดอร์ Progress Bar: การใช้งานแต่ละห้อง
-   renderUsageProgressBarList_('rptRoomUsageBars', d.roomUsage || []);
+      // 2. เรนเดอร์ Progress Bar: การใช้งานแต่ละห้อง
+      renderUsageProgressBarList_('rptRoomUsageBars', d.roomUsage || []);
 
-   // 3. เรนเดอร์ Progress Bar: หน่วยงานที่ใช้ห้อง
-   renderUsageProgressBarList_('rptDeptUsageBars', d.deptUsage || []);
+      // 3. เรนเดอร์ Progress Bar: หน่วยงานที่ใช้ห้อง
+      renderUsageProgressBarList_('rptDeptUsageBars', d.deptUsage || []);
 
-   // 4. เรนเดอร์กราฟแท่ง: จำนวนครั้งรายเดือน
-   renderReportMonthChart_(d.byMonth || { labels: [], values: [] });
+      // 4. เรนเดอร์กราฟแท่ง: จำนวนครั้งรายเดือน
+      renderReportMonthChart_(d.byMonth || { labels: [], values: [] });
 
-   // 5. เรนเดอร์กราฟแท่ง: วันในสัปดาห์ที่ใช้บ่อย
-   renderReportDayChart_(d.byDayOfWeek || { labels: [], values: [] });
- })
- .catch(function(err) {
-   showToast(err.message, 'error');
- })
- .finally(function() {
-   setLoading(false);
- });
+      // 5. เรนเดอร์กราฟแท่ง: วันในสัปดาห์ที่ใช้บ่อย
+      renderReportDayChart_(d.byDayOfWeek || { labels: [], values: [] });
+    })
+    .catch(function(err) {
+      showToast(err.message, 'error');
+    })
+    .finally(function() {
+      setLoading(false);
+    });
 }
 
 function renderUsageProgressBarList_(containerId, list) {
