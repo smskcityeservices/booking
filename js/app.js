@@ -2850,39 +2850,57 @@ function unlinkGoogleClick() {
 /* ==========================================================================
  * Dashboard, Charts & Quick Dashboard Approval
  * ======================================================================== */
+/* ==========================================================================
+ * Dashboard View (ภาพรวมวันนี้ + Live Room Status + Upcoming Meetings)
+ * ======================================================================== */
 function loadDashboard() {
+  var today = todayIso();
+
+  // 1. อัปเดตข้อความวันที่ภาษาไทยเต็ม
+  var dateLabel = document.getElementById('dashTodayDateLabel');
+  if (dateLabel) {
+    dateLabel.textContent = (typeof formatFullThaiDate_ === 'function')
+      ? formatFullThaiDate_(today)
+      : formatDisplayDateThai(today);
+  }
+
+  // 2. ดึงข้อมูล Dashboard ปกติ (KPI สะสม & Charts)
   callGas('getDashboardData', STATE.token)
     .then(function(res) {
       var kpis = res.data.kpis;
       var charts = res.data.charts;
       var recentPending = res.data.recentPending || [];
 
-      document.getElementById('kpiTotalRooms').textContent = kpis.totalRooms;
-      document.getElementById('kpiAvailToday').textContent = kpis.availableRoomsToday;
-      document.getElementById('kpiBookedToday').textContent = kpis.bookedRoomsToday;
-      document.getElementById('kpiTotalBookings').textContent = kpis.totalBookings;
-      document.getElementById('kpiPending').textContent = kpis.pendingCount;
-      document.getElementById('kpiApproved').textContent = kpis.approvedCount;
-      document.getElementById('kpiCancelled').textContent = kpis.cancelledCount;
-      document.getElementById('kpiMostUsed').textContent = kpis.mostUsedRoom;
-      document.getElementById('kpiMostUsedSub').textContent = (kpis.mostUsedCount > 0) ? ('ใช้งาน ' + kpis.mostUsedCount + ' ครั้ง') : '';
+      // อัปเดตตัวแปรสถิติสะสมเดิม (รักษาการทำงาน)
+      var elTotalRooms = document.getElementById('kpiTotalRooms'); if (elTotalRooms) elTotalRooms.textContent = kpis.totalRooms;
+      var elAvailToday = document.getElementById('kpiAvailToday'); if (elAvailToday) elAvailToday.textContent = kpis.availableRoomsToday;
+      var elBookedToday = document.getElementById('kpiBookedToday'); if (elBookedToday) elBookedToday.textContent = kpis.bookedRoomsToday;
+      var elPending = document.getElementById('kpiPending'); if (elPending) elPending.textContent = kpis.pendingCount;
+
+      var elTotalB = document.getElementById('kpiTotalBookings'); if (elTotalB) elTotalB.textContent = kpis.totalBookings;
+      var elAppr = document.getElementById('kpiApproved'); if (elAppr) elAppr.textContent = kpis.approvedCount;
+      var elCanc = document.getElementById('kpiCancelled'); if (elCanc) elCanc.textContent = kpis.cancelledCount;
+      var elMostRoom = document.getElementById('kpiMostUsed'); if (elMostRoom) elMostRoom.textContent = kpis.mostUsedRoom;
+      var elMostSub = document.getElementById('kpiMostUsedSub'); if (elMostSub) elMostSub.textContent = (kpis.mostUsedCount > 0) ? ('ใช้งาน ' + kpis.mostUsedCount + ' ครั้ง') : '';
+
+      // อัปเดตการ์ด "รออนุมัติ (7 วัน)" ด้านบน
+      var elDashPending = document.getElementById('dashPendingCount');
+      if (elDashPending) elDashPending.textContent = kpis.pendingCount;
 
       updatePendingBadgeCount(kpis.pendingCount);
 
+      // เรนเดอร์กราฟ
       renderBarChart('chartByRoom', charts.byRoom.labels, charts.byRoom.values, 'จำนวนครั้งที่ใช้งาน', '#0284c7');
       renderLineChart('chartByMonth', charts.byMonth.labels, charts.byMonth.values);
       renderDoughnutChart('chartByStatus', charts.byStatus.labels, charts.byStatus.values);
-
       if (charts.byDepartment) {
         renderHorizontalBarChart('chartByDepartment', charts.byDepartment.labels, charts.byDepartment.values, 'จำนวนการจอง', '#0d9488');
       }
 
+      // ตารางรายการจองรออนุมัติด่วน (Admin/Approver)
       var pendingCardContainer = document.getElementById('dashPendingCardContainer');
       var isPrivileged = STATE.user.authenticated && ['Admin', 'Approver'].indexOf(STATE.user.role) !== -1;
-
-      if (pendingCardContainer) {
-        pendingCardContainer.style.display = isPrivileged ? 'block' : 'none';
-      }
+      if (pendingCardContainer) pendingCardContainer.style.display = isPrivileged ? 'block' : 'none';
 
       if (isPrivileged) {
         var tbody = document.getElementById('dashPendingBody');
@@ -2892,18 +2910,17 @@ function loadDashboard() {
           } else {
             var html = '';
             recentPending.forEach(function(b) {
-              var thaiDate = formatDisplayDateThai(b.Date);
               html += '<tr>' +
                 '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
-                '<td>' + escapeHtml(thaiDate) + '<br><small style="color:var(--muted);">' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + ' น.</small></td>' +
+                '<td>' + formatDisplayDateThai(b.Date) + '<br><small>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</small></td>' +
                 '<td>' + escapeHtml(b.RoomName) + '</td>' +
                 '<td>' + escapeHtml(b.Topic) + '</td>' +
-                '<td>' + escapeHtml(b.BookerName) + '<br><small style="color:var(--muted);">' + escapeHtml(b.Department) + '</small></td>' +
+                '<td>' + escapeHtml(b.BookerName) + '<br><small>' + escapeHtml(b.Department) + '</small></td>' +
                 '<td>' + statusBadge(b.Status) + '</td>' +
                 '<td style="white-space:nowrap;">' +
-                  '<button class="btn btn-success btn-sm" onclick="approveFromDashboard(\'' + escapeHtml(b.BookingID) + '\')" title="อนุมัติทันที" style="margin-right:4px;"><i class="bi bi-check-lg"></i> อนุมัติ</button>' +
-                  '<button class="btn btn-danger btn-sm" onclick="rejectFromDashboard(\'' + escapeHtml(b.BookingID) + '\')" title="ไม่อนุมัติ" style="margin-right:4px;"><i class="bi bi-x-lg"></i> ไม่อนุมัติ</button>' +
-                  '<button class="btn btn-outline btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button>' +
+                  '<button type="button" class="btn btn-success btn-sm" onclick="approveFromDashboard(\'' + escapeHtml(b.BookingID) + '\')" title="อนุมัติ"><i class="bi bi-check-lg"></i></button> ' +
+                  '<button type="button" class="btn btn-danger btn-sm" onclick="rejectFromDashboard(\'' + escapeHtml(b.BookingID) + '\')" title="ไม่อนุมัติ"><i class="bi bi-x-lg"></i></button> ' +
+                  '<button type="button" class="btn btn-outline btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button>' +
                 '</td></tr>';
             });
             tbody.innerHTML = html;
@@ -2911,7 +2928,120 @@ function loadDashboard() {
         }
       }
     })
-    .catch(function(err) { showToast(err.message, 'error'); });
+    .catch(function(err) {
+      showToast(err.message, 'error');
+    });
+
+  // 3. ดึงสถานะสดของห้องวันนี้ (Kiosk Status) เพื่ออัปเดต 2 การ์ดสดใหม่
+  loadTodayLiveDashboardSection_();
+}
+
+function loadTodayLiveDashboardSection_() {
+  callGas('getKioskRoomStatus')
+    .then(function(res) {
+      var data = res.data;
+      var rooms = data.rooms || [];
+
+      var freeCount = 0;
+      var busyCount = 0;
+      var todayMeetingsCount = 0;
+      var upcomingList = [];
+
+      // รวบรวมข้อมูลห้อง
+      var roomListHtml = '';
+      rooms.forEach(function(r) {
+        var isBusy = (r.status === 'BUSY');
+        if (isBusy) busyCount++;
+        else freeCount++;
+
+        // เก็บการประชุมกำลังมีขึ้นขณะนี้
+        if (r.currentMeeting) {
+          todayMeetingsCount++;
+          upcomingList.push(Object.assign({ isCurrent: true, roomName: r.roomName }, r.currentMeeting));
+        }
+
+        // เก็บการประชุมถัดไปของวันนี้
+        if (r.nextMeetings && r.nextMeetings.length > 0) {
+          r.nextMeetings.forEach(function(nm) {
+            // กรองเฉพาะการประชุมของ "วันนี้"
+            if (String(nm.Date).substring(0, 10) === data.date) {
+              todayMeetingsCount++;
+              upcomingList.push(Object.assign({ isCurrent: false, roomName: r.roomName }, nm));
+            }
+          });
+        }
+
+        // สร้างแถวรายชื่อห้องใน "สถานะห้องขณะนี้"
+        var meta = (r.floor ? ('ชั้น ' + r.floor + ' · ') : (r.building ? (r.building + ' · ') : '')) + r.capacity + ' ที่นั่ง';
+        var statusBadgeHtml = isBusy
+          ? '<span style="background: #fee2e2; color: #991b1b; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 12px; display: inline-block;">กำลังใช้งาน</span>'
+          : '<span style="background: #dcfce7; color: #166534; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 12px; display: inline-block;">ว่าง</span>';
+
+        // ค้นหาสีห้อง
+        var roomObj = (STATE.rooms || []).find(function(x) { return String(x.RoomID) === String(r.roomId); }) || {};
+        var rColor = roomObj.Color || '#0f4c81';
+
+        roomListHtml += '<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #f1f5f9; gap: 10px;">' +
+          '<div style="display: flex; align-items: center; gap: 12px; min-width: 0;">' +
+            '<div style="width: 4px; height: 36px; border-radius: 2px; background: ' + escapeHtml(rColor) + '; flex-shrink: 0;"></div>' +
+            '<div style="min-width: 0;">' +
+              '<div style="font-weight: 700; color: var(--ink); font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + escapeHtml(r.roomName) + '</div>' +
+              '<div style="font-size: 12px; color: var(--muted); margin-top: 1px;">' + escapeHtml(meta) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">' +
+            statusBadgeHtml +
+            '<button type="button" class="btn btn-sm" style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-weight: 700; padding: 3px 12px; border-radius: 999px; font-size: 12px;" onclick="quickBookRoom(\'' + escapeHtml(r.roomId) + '\')">จอง</button>' +
+          '</div>' +
+        '</div>';
+      });
+
+      // อัปเดตตัวเลขการ์ดบน
+      var elFreeNow = document.getElementById('dashRoomsFreeNow'); if (elFreeNow) elFreeNow.textContent = freeCount;
+      var elBusyNow = document.getElementById('dashRoomsBusyNow'); if (elBusyNow) elBusyNow.textContent = busyCount;
+      var elTodayMeetings = document.getElementById('dashTodayMeetingsCount'); if (elTodayMeetings) elTodayMeetings.textContent = todayMeetingsCount;
+
+      // เรนเดอร์การ์ด "สถานะห้องขณะนี้"
+      var roomListContainer = document.getElementById('dashRoomStatusList');
+      if (roomListContainer) {
+        roomListContainer.innerHTML = roomListHtml || '<div style="padding: 20px; text-align: center; color: var(--muted);">ไม่พบข้อมูลห้องประชุม</div>';
+      }
+
+      // เรียงลำดับ "การประชุมที่กำลังจะมาถึง" ตามเวลาเริ่มต้น
+      upcomingList.sort(function(a, b) {
+        return timeToMinutes(a.StartTime) - timeToMinutes(b.StartTime);
+      });
+
+      // เรนเดอร์การ์ด "การประชุมที่กำลังจะมาถึง"
+      var upcomingContainer = document.getElementById('dashUpcomingMeetingsList');
+      if (upcomingContainer) {
+        if (upcomingList.length === 0) {
+          upcomingContainer.innerHTML = '<div style="padding: 30px 20px; text-align: center; color: var(--muted); font-size: 13.5px;">' +
+            '<i class="bi bi-calendar2-check" style="font-size: 26px; color: var(--teal); display: block; margin-bottom: 6px;"></i>' +
+            'ไม่มีการประชุมที่กำลังจะมาถึงในวันนี้' +
+          '</div>';
+        } else {
+          var upHtml = '';
+          upcomingList.forEach(function(m) {
+            var isCur = m.isCurrent;
+            var timePrefix = isCur ? '<span style="color:#dc2626; font-weight:700;">กำลังประชุม: </span>' : 'วันนี้ ';
+            var booker = m.BookerName ? (' · ' + escapeHtml(m.BookerName)) : '';
+            var clickAction = m.BookingID ? ('onclick="openBookingDetailModal(\'' + escapeHtml(m.BookingID) + '\')" style="cursor:pointer;"') : '';
+
+            upHtml += '<div ' + clickAction + ' style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s ease;">' +
+              '<div style="font-weight: 700; color: var(--ink); font-size: 14.5px;">' + escapeHtml(m.Topic) + '</div>' +
+              '<div style="font-size: 12.5px; color: var(--muted); margin-top: 3px;">' +
+                timePrefix + escapeHtml(m.StartTime) + '-' + escapeHtml(m.EndTime) + ' · ' + escapeHtml(m.roomName) + booker +
+              '</div>' +
+            '</div>';
+          });
+          upcomingContainer.innerHTML = upHtml;
+        }
+      }
+    })
+    .catch(function(err) {
+      console.error('loadTodayLiveDashboardSection_ error:', err);
+    });
 }
 /* ==========================================================================
  * Helper สำหรับจัดการแสดง/ซ่อน Skeleton Loading ของกราฟ
