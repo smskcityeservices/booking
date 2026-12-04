@@ -124,7 +124,7 @@ function callGas(fnName) {
     reqPayload = { roomId: args[0] || '' };
   } else if (fnName === 'getRooms') {
     reqPayload = { includeInactive: Boolean(args[0]) };
-   } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts', 'saveMeetingTypes', 'getUsageReportData'].indexOf(fnName) !== -1) {
+   } else if (['createBooking', 'searchBookings', 'saveRoom', 'saveUser', 'saveAdminSettings', 'updateUserProfile', 'saveSeatingLayouts', 'saveMeetingTypes', 'getUsageReportData', 'getDatabaseBackupData', 'restoreDatabaseFromBackup'].indexOf(fnName) !== -1) {
     reqToken = args[0] || STATE.token;
     reqPayload = args[1] || {};
   } else if (fnName === 'cancelBooking') {
@@ -3323,6 +3323,7 @@ function switchAdminTab(tab, btn) {
   else if (tab === 'users') loadAdminUsers();
   else if (tab === 'settings') loadAdminSettings();
   else if (tab === 'audit') loadAdminAudit();
+  else if (tab === 'backup') initBackupTabUI();
 }
 var pendingLogoData = null; // ตัวแปร Global เก็บข้อมูลไฟล์ภาพที่เลือกไว้
 
@@ -4727,6 +4728,204 @@ rptChartDayInstance = new Chart(ctx, {
    }
  }
 });
+}
+/* ==========================================================================
+ * Backup & Restore Database Management (.xlsx)
+ * ======================================================================== */
+var parsedImportWorkbookData = null;
+
+function initBackupTabUI() {
+  parsedImportWorkbookData = null;
+  var fileInput = document.getElementById('importXlsxFile');
+  if (fileInput) fileInput.value = '';
+  var prevBox = document.getElementById('importFilePreviewBox');
+  if (prevBox) prevBox.style.display = 'none';
+  var btn = document.getElementById('btnExecuteRestore');
+  if (btn) btn.disabled = true;
+}
+
+/**
+ * 1. ส่งออกข้อมูลเป็นไฟล์ Excel (.xlsx) หลายชีต
+ */
+function exportDatabaseToXlsx() {
+  if (typeof XLSX === 'undefined') {
+    showToast('กำลังโหลดไลบรารี Excel กรุณาลองใหม่อีกครั้ง', 'warning');
+    return;
+  }
+
+  setLoading(true, 'กำลังเตรียมข้อมูลและสร้างไฟล์ Excel...');
+
+  callGas('getDatabaseBackupData', STATE.token)
+    .then(function(res) {
+      var backupData = res.data || {};
+      var wb = XLSX.utils.book_new();
+      var hasSheet = false;
+
+      // ลูปนำข้อมูลแต่ละตารางเข้าสู่แต่ละ Sheet ใน Workbook
+      Object.keys(backupData).forEach(function(sheetName) {
+        var rows = backupData[sheetName];
+        if (Array.isArray(rows) && rows.length > 0) {
+          var ws = XLSX.utils.aoa_to_sheet(rows);
+          XLSX.utils.book_append_sheet(wb, ws, sheetName);
+          hasSheet = true;
+        }
+      });
+
+      if (!hasSheet) {
+        throw new Error('ไม่พบข้อมูลสำหรับส่งออก');
+      }
+
+      var fileName = 'Backup_MeetingRooms_SMSK_' + todayIso() + '.xlsx';
+      XLSX.writeFile(wb, fileName);
+
+      showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยแล้ว', 'success');
+    })
+    .catch(function(err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'ส่งออกข้อมูลไม่สำเร็จ',
+        text: err.message,
+        confirmButtonColor: '#0f4c81'
+      });
+    })
+    .finally(function() {
+      setLoading(false);
+    });
+}
+
+/**
+ * 2. ตรวจสอบและอ่านไฟล์ .xlsx เมื่อผู้ใช้เลือกไฟล์
+ */
+function handleXlsxFileSelect(e) {
+  var file = e.target.files[0];
+  var btn = document.getElementById('btnExecuteRestore');
+  var prevBox = document.getElementById('importFilePreviewBox');
+  var nameText = document.getElementById('importFileNameText');
+  var summaryText = document.getElementById('importSheetsSummaryText');
+
+  if (!file) {
+    parsedImportWorkbookData = null;
+    if (btn) btn.disabled = true;
+    if (prevBox) prevBox.style.display = 'none';
+    return;
+  }
+
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      var data = new Uint8Array(ev.target.result);
+      var workbook = XLSX.read(data, { type: 'array' });
+
+      var extractedSheets = {};
+      var summaryList = [];
+
+      workbook.SheetNames.forEach(function(sName) {
+        var sheet = workbook.Sheets[sName];
+        // แปลงแต่ละชีตเป็น 2D Array
+        var rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        if (rows && rows.length > 0) {
+          extractedSheets[sName] = rows;
+          summaryList.push(sName + ' (' + (rows.length - 1) + ' แถว)');
+        }
+      });
+
+      // ตรวจสอบว่ามีชีตหลักครบหรือไม่
+      if (!extractedSheets['Rooms'] && !extractedSheets['Bookings']) {
+        throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลของระบบ (ไม่พบชีต Rooms หรือ Bookings)');
+      }
+
+      parsedImportWorkbookData = extractedSheets;
+
+      if (nameText) nameText.textContent = 'ไฟล์: ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+      if (summaryText) summaryText.textContent = 'ตารางที่ตรวจพบ: ' + summaryList.join(', ');
+      if (prevBox) prevBox.style.display = 'block';
+      if (btn) btn.disabled = false;
+
+    } catch (parseErr) {
+      parsedImportWorkbookData = null;
+      if (btn) btn.disabled = true;
+      if (prevBox) prevBox.style.display = 'none';
+      Swal.fire({
+        icon: 'error',
+        title: 'ไฟล์ไม่ถูกต้อง',
+        text: parseErr.message,
+        confirmButtonColor: '#0f4c81'
+      });
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/**
+ * 3. ป๊อปอัปยืนยันและบังคับกรอกรหัสลับความปลอดภัย (ห้ามแสดงข้อความลับ)
+ */
+function confirmAndExecuteRestore() {
+  if (!parsedImportWorkbookData) {
+    showToast('กรุณาเลือกไฟล์สำรองข้อมูลก่อนดำเนินการ', 'warning');
+    return;
+  }
+
+  // 🔒 กล่องป๊อปอัปไม่แสดงและไม่บอกรหัสลับเด็ดขาด
+  Swal.fire({
+    title: '⚠️ ยืนยันการนำเข้าข้อมูลระบบ?',
+    html: '<div style="text-align: left; font-size: 13.5px; line-height: 1.6; color: #334155;">' +
+          'การดำเนินการนี้จะทำการ<strong>เขียนทับฐานข้อมูลเดิมทั้งหมด</strong>ตามข้อมูลในไฟล์ .xlsx' +
+          '<div style="margin-top: 10px; padding: 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #991b1b;">' +
+          'เฉพาะผู้ดูแลระบบสูงสุดเท่านั้น กรุณากรอกรหัสลับความปลอดภัยที่กำหนดเพื่อยืนยัน:' +
+          '</div></div>',
+    input: 'password', // กล่อง Mask ซ่อนตัวอักษร
+    inputPlaceholder: 'กรอกรหัสลับยืนยันความปลอดภัย...',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: '<i class="bi bi-shield-check"></i> ยืนยันและเริ่มนำเข้าข้อมูล',
+    cancelButtonText: 'ยกเลิก',
+    inputValidator: function(value) {
+      if (!value || !value.trim()) {
+        return 'กรุณากรอกรหัสลับความปลอดภัย';
+      }
+    }
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      executeDatabaseRestore(result.value.trim());
+    }
+  });
+}
+
+/**
+ * 4. ส่งข้อมูลกู้คืนไปยังเซิร์ฟเวอร์
+ */
+function executeDatabaseRestore(secretCode) {
+  setLoading(true, 'กำลังกู้คืนและเขียนทับฐานข้อมูลระบบ...');
+
+  callGas('restoreDatabaseFromBackup', STATE.token, {
+    confirmCode: secretCode,
+    sheetsData: parsedImportWorkbookData
+  })
+    .then(function(res) {
+      Swal.fire({
+        icon: 'success',
+        title: 'นำเข้าข้อมูลสำเร็จ!',
+        text: res.message,
+        confirmButtonColor: '#0f4c81'
+      }).then(function() {
+        initBackupTabUI();
+        // รีเฟรชข้อมูลหน้าบ้านทั้งหมด
+        bootstrapApp();
+      });
+    })
+    .catch(function(err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'การนำเข้าข้อมูลล้มเหลว',
+        text: err.message, // กรณีรหัสไม่ถูกต้อง เซิร์ฟเวอร์จะปฏิเสธโดยไม่บอกรหัส
+        confirmButtonColor: '#0f4c81'
+      });
+    })
+    .finally(function() {
+      setLoading(false);
+    });
 }
 function loadAdminAudit() {
   callGas('getAuditLogs', STATE.token, 100)
