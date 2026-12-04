@@ -4376,10 +4376,10 @@ function showChangelogModal() {
   var changelogHtml = [
     '<div style="text-align: left; font-size: 13.5px; max-height: 420px; overflow-y: auto; padding-right: 6px; line-height: 1.65; color: #334155;">',
       
-      // เวอร์ชัน v4.6.0 (ล่าสุด)
+      // เวอร์ชัน v1.4.0 (ล่าสุด)
       '<div style="border-left: 3px solid #0284c7; padding-left: 14px; margin-bottom: 18px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
-          '<strong style="font-size: 15px; color: #0f4c81;">v4.6.0</strong>',
+          '<strong style="font-size: 15px; color: #0f4c81;">v1.4.0</strong>',
           '<span style="background: #e0f2fe; color: #0369a1; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700;">ล่าสุด</span>',
           '<small style="color: #64748b;">(ธันวาคม 2569)</small>',
         '</div>',
@@ -4395,10 +4395,10 @@ function showChangelogModal() {
         '</ul>',
       '</div>',
 
-      // เวอร์ชัน v4.5.0
+      // เวอร์ชัน v1.3.0
       '<div style="border-left: 3px solid #0d9488; padding-left: 14px; margin-bottom: 18px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
-          '<strong style="font-size: 15px; color: #0f4c81;">v4.5.0</strong>',
+          '<strong style="font-size: 15px; color: #0f4c81;">v1.3.0</strong>',
           '<small style="color: #64748b;">(พฤศจิกายน 2569)</small>',
         '</div>',
         '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
@@ -4408,10 +4408,10 @@ function showChangelogModal() {
         '</ul>',
       '</div>',
 
-      // เวอร์ชัน v4.2.0
+      // เวอร์ชัน v1.2.0
       '<div style="border-left: 3px solid #16a34a; padding-left: 14px; margin-bottom: 18px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
-          '<strong style="font-size: 15px; color: #0f4c81;">v4.2.0</strong>',
+          '<strong style="font-size: 15px; color: #0f4c81;">v1.2.0</strong>',
           '<small style="color: #64748b;">(พฤศจิกายน 2569)</small>',
         '</div>',
         '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
@@ -4421,10 +4421,10 @@ function showChangelogModal() {
         '</ul>',
       '</div>',
 
-      // เวอร์ชัน v4.0.0
+      // เวอร์ชัน v1.1.0
       '<div style="border-left: 3px solid #8b5cf6; padding-left: 14px; margin-bottom: 18px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
-          '<strong style="font-size: 15px; color: #0f4c81;">v4.0.0</strong>',
+          '<strong style="font-size: 15px; color: #0f4c81;">v1.1.0</strong>',
           '<small style="color: #64748b;">(พฤศจิกายน 2569)</small>',
         '</div>',
         '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
@@ -4435,10 +4435,10 @@ function showChangelogModal() {
         '</ul>',
       '</div>',
 
-      // เวอร์ชัน v1.0.0 - v3.0.0
+      // เวอร์ชัน v1.0.0
       '<div style="border-left: 3px solid #cbd5e1; padding-left: 14px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
-          '<strong style="font-size: 14.5px; color: #64748b;">v1.0.0 – v3.0.0</strong>',
+          '<strong style="font-size: 14.5px; color: #64748b;">v1.0.0</strong>',
           '<small style="color: #94a3b8;">(ริเริ่มโครงการ)</small>',
         '</div>',
         '<p style="margin: 0; color: #64748b; font-size: 13px;">ระบบจองห้องประชุมเริ่มต้น, ระบบอนุมัติคำขอ, ซิงค์ Google Calendar และแจ้งเตือนทางอีเมลอัตโนมัติ</p>',
