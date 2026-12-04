@@ -1749,28 +1749,97 @@
 
     <main class="app-body">
 
-      <!-- View: Dashboard -->
+      <!-- View: Dashboard (ภาพรวมวันนี้ตามแบบ พร้อมสถิติและกราฟ) -->
       <section class="app-view active" id="view-dashboard">
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-icon" style="background:#e0f2fe; color:#0369a1;"><i class="bi bi-door-open"></i></div>
-            <div><div class="kpi-label">ห้องประชุมทั้งหมด</div><div id="kpiTotalRooms" class="kpi-value" style="color:var(--primary);">0</div></div>
+        
+        <!-- ส่วนหัว: ภาพรวมวันนี้ -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <h2 style="font-size: 22px; font-weight: 800; color: var(--primary-deep); letter-spacing: -0.015em; margin: 0;">ภาพรวมวันนี้</h2>
+            <div id="dashTodayDateLabel" style="font-size: 14px; color: var(--muted); margin-top: 3px; font-weight: 600;">-</div>
           </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadDashboard()" style="background:#fff;">
+            <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
+          </button>
+        </div>
+
+        <!-- การ์ด 4 ใบด้านบนตามแบบตัวอย่าง -->
+        <div class="kpi-grid" style="margin-bottom: 22px;">
+          <!-- 1. การประชุมวันนี้ -->
           <div class="kpi-card">
-            <div class="kpi-icon" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i></div>
-            <div><div class="kpi-label">ห้องว่างวันนี้</div><div id="kpiAvailToday" class="kpi-value" style="color:var(--success);">0</div></div>
+            <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">
+              <i class="bi bi-calendar2-event-fill"></i>
+            </div>
+            <div>
+              <div id="dashTodayMeetingsCount" class="kpi-value" style="color:var(--ink);">0</div>
+              <div class="kpi-label">การประชุมวันนี้</div>
+            </div>
           </div>
+
+          <!-- 2. ห้องว่างขณะนี้ -->
           <div class="kpi-card">
-            <div class="kpi-icon" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-calendar-check"></i></div>
-            <div><div class="kpi-label">การจองวันนี้</div><div id="kpiBookedToday" class="kpi-value" style="color:var(--danger);">0</div></div>
+            <div class="kpi-icon" style="background:#dcfce7;">
+              <span style="width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #86efac, #16a34a); display: inline-block; box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);"></span>
+            </div>
+            <div>
+              <div id="dashRoomsFreeNow" class="kpi-value" style="color:var(--success);">0</div>
+              <div class="kpi-label">ห้องว่างขณะนี้</div>
+            </div>
           </div>
+
+          <!-- 3. ห้องกำลังใช้งาน -->
           <div class="kpi-card">
-            <div class="kpi-icon" style="background:#fef3c7; color:#b45309;"><i class="bi bi-hourglass-split"></i></div>
-            <div><div class="kpi-label">รออนุมัติ</div><div id="kpiPending" class="kpi-value" style="color:var(--warning);">0</div></div>
+            <div class="kpi-icon" style="background:#fee2e2;">
+              <span style="width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626); display: inline-block; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);"></span>
+            </div>
+            <div>
+              <div id="dashRoomsBusyNow" class="kpi-value" style="color:var(--danger);">0</div>
+              <div class="kpi-label">ห้องกำลังใช้งาน</div>
+            </div>
+          </div>
+
+          <!-- 4. รออนุมัติ -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">
+              <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div>
+              <div id="dashPendingCount" class="kpi-value" style="color:var(--warning);">0</div>
+              <div class="kpi-label">รออนุมัติ (7 วัน)</div>
+            </div>
           </div>
         </div>
 
-        <!-- Dashboard Quick Approval (Admin/Approver) -->
+        <!-- แถวกลาง: 2 การ์ดคู่กัน (สถานะห้องขณะนี้ vs การประชุมที่กำลังจะมาถึง) -->
+        <div class="grid-2" style="margin-bottom: 24px;">
+          
+          <!-- การ์ดฝั่งซ้าย: สถานะห้องขณะนี้ -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-door-open-fill" style="color: #b45309;"></i> สถานะห้องขณะนี้
+              </div>
+            </div>
+            <div id="dashRoomStatusList" style="display: flex; flex-direction: column;">
+              <div style="padding: 24px; text-align: center; color: var(--muted);">กำลังโหลดข้อมูลสถานะห้อง...</div>
+            </div>
+          </div>
+
+          <!-- การ์ดฝั่งขวา: การประชุมที่กำลังจะมาถึง -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-arrow-right-circle-fill" style="color: var(--primary);"></i> การประชุมที่กำลังจะมาถึง
+              </div>
+            </div>
+            <div id="dashUpcomingMeetingsList" style="display: flex; flex-direction: column;">
+              <div style="padding: 24px; text-align: center; color: var(--muted);">กำลังโหลดรายการประชุม...</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dashboard Quick Approval (เฉพาะ Admin/Approver) -->
         <div class="card" id="dashPendingCardContainer" style="display:none; border-left: 4px solid #d97706;">
           <div class="card-header">
             <div class="card-title"><i class="bi bi-clock-history" style="color:#d97706;"></i> รายการจองล่าสุดที่รออนุมัติ</div>
@@ -1786,6 +1855,7 @@
           </div>
         </div>
 
+        <!-- สถิติสะสมและห้องยอดนิยม -->
         <div class="kpi-grid">
           <div class="kpi-card" style="display:block;"><div class="kpi-label">การจองทั้งหมดในระบบ</div><div id="kpiTotalBookings" class="kpi-value" style="font-size:21px; color:var(--ink);">0</div></div>
           <div class="kpi-card" style="display:block;"><div class="kpi-label">อนุมัติ / เสร็จสิ้น</div><div id="kpiApproved" class="kpi-value" style="font-size:21px; color:var(--success);">0</div></div>
@@ -1793,6 +1863,7 @@
           <div class="kpi-card" style="display:block;"><div class="kpi-label">ห้องยอดนิยมสูงสุด</div><div id="kpiMostUsed" style="font-size:16px; font-weight:700; color:var(--teal); margin-top:4px;">-</div><small id="kpiMostUsedSub" style="color:var(--muted);"></small></div>
         </div>
 
+        <!-- กราฟสถิติ -->
         <div class="grid-2" style="margin-bottom:20px;">
           <div class="card" style="margin-bottom:0;">
             <div class="card-header"><div class="card-title"><i class="bi bi-bar-chart"></i> สถิติการใช้งานแยกตามห้องประชุม</div></div>
@@ -1840,6 +1911,12 @@
             <canvas id="chartByDepartment" style="display: none;"></canvas>
           </div>
         </div>
+
+        <!-- แท็กซ่อนสำหรับรักษาตัวแปรเดิม (ป้องกัน JS Error) -->
+        <span id="kpiTotalRooms" style="display:none;"></span>
+        <span id="kpiAvailToday" style="display:none;"></span>
+        <span id="kpiBookedToday" style="display:none;"></span>
+        <span id="kpiPending" style="display:none;"></span>
       </section>
 
       <!-- View: Booking -->
