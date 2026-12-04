@@ -2972,7 +2972,7 @@ function loadTodayLiveDashboardSection_() {
         }
 
         // สร้างแถวรายชื่อห้องใน "สถานะห้องขณะนี้"
-        var meta = (r.floor ? ('ชั้น ' + r.floor + ' · ') : (r.building ? (r.building + ' · ') : '')) + r.capacity + ' ที่นั่ง';
+        var meta = (r.floor ? ('' + r.floor + ' · ') : (r.building ? (r.building + ' · ') : '')) + r.capacity + ' ที่นั่ง';
         var statusBadgeHtml = isBusy
           ? '<span style="background: #fee2e2; color: #991b1b; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 12px; display: inline-block;">กำลังใช้งาน</span>'
           : '<span style="background: #dcfce7; color: #166534; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 12px; display: inline-block;">ว่าง</span>';
