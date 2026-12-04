@@ -34,7 +34,8 @@
 
   <!-- Google Identity Services (GIS) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-
+  <!-- SheetJS (XLSX) สำหรับสำรองและนำเข้าไฟล์ .xlsx -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     /* ========================================================================
      * Taste Design System Tokens - Civic Precision Edition
@@ -2175,6 +2176,7 @@
           <button type="button" class="btn btn-outline btn-sm tab-btn" onclick="switchAdminTab('rooms', this)"><i class="bi bi-door-open"></i> จัดการห้องประชุม</button>
           <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('users', this)"><i class="bi bi-people"></i> จัดการผู้ใช้งาน</button>
           <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('settings', this)"><i class="bi bi-sliders"></i> ตั้งค่าระบบ</button>
+          <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('backup', this)"><i class="bi bi-database-down"></i> สำรอง/นำเข้าข้อมูล</button>
           <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('audit', this)"><i class="bi bi-shield-check"></i> ประวัติระบบ (Audit Log)</button>
         </div>
 
@@ -2324,7 +2326,63 @@
           </div>
         </div>
       </section>
+<!-- Tab 7: Backup & Restore (.xlsx) -->
+        <div class="tab-panel" id="admin-tab-backup" style="display: none;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px;">
+            
+            <!-- การ์ดที่ 1: สำรองข้อมูลออกเป็น .xlsx -->
+            <div class="card" style="margin-bottom: 0;">
+              <div class="card-header">
+                <div class="card-title">
+                  <i class="bi bi-cloud-arrow-down-fill" style="color: #0284c7;"></i> สำรองข้อมูลระบบ (Export to .xlsx)
+                </div>
+              </div>
+              <p style="font-size: 13.5px; color: var(--muted); line-height: 1.6; margin-bottom: 18px;">
+                ดาวน์โหลดข้อมูลทั้งหมดของระบบ (ห้องประชุม, ประวัติการจอง, บัญชีผู้ใช้, การตั้งค่า, Audit Log) ออกมาเป็นไฟล์ Excel (<strong>.xlsx</strong>) เพื่อเก็บรักษาเป็นชุดข้อมูลสำรองภายนอก
+              </p>
+              <div style="background: var(--surface-subtle); padding: 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; color: var(--ink-secondary); margin-bottom: 20px;">
+                <div style="font-weight: 700; margin-bottom: 4px;"><i class="bi bi-check-circle-fill" style="color: #10b981;"></i> ข้อมูลในไฟล์สำรองประกอบด้วย:</div>
+                <div>&bull; ตารางห้องประชุม (Rooms)</div>
+                <div>&bull; ตารางรายการจองทั้งหมด (Bookings)</div>
+                <div>&bull; ตารางบัญชีผู้ใช้งาน (Users)</div>
+                <div>&bull; ตารางการตั้งค่าระบบ (Settings)</div>
+                <div>&bull; บันทึกประวัติการใช้งาน (AuditLog)</div>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="exportDatabaseToXlsx()" style="width: 100%;">
+                <i class="bi bi-file-earmark-excel-fill"></i> ดาวน์โหลดไฟล์สำรองข้อมูล (.xlsx)
+              </button>
+            </div>
 
+            <!-- การ์ดที่ 2: นำเข้าข้อมูลจาก .xlsx -->
+            <div class="card" style="margin-bottom: 0; border-top: 4px solid #dc2626;">
+              <div class="card-header">
+                <div class="card-title" style="color: #b91c1c;">
+                  <i class="bi bi-cloud-arrow-up-fill"></i> นำเข้าข้อมูลจากไฟล์ (.xlsx)
+                </div>
+              </div>
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; color: #991b1b; font-size: 13px; margin-bottom: 16px; line-height: 1.5;">
+                <strong>⚠️ คำเตือนความปลอดภัยระดับสูง:</strong><br>
+                การนำเข้าข้อมูลจะนำข้อมูลในไฟล์ .xlsx ไป<strong>เขียนทับฐานข้อมูลเดิมทั้งหมด</strong> กรุณาดาวน์โหลดไฟล์สำรองข้อมูลชุดปัจจุบันไว้ก่อนดำเนินการทุกครั้ง
+              </div>
+
+              <div class="form-group mb-3">
+                <label style="font-weight: 700;">เลือกไฟล์สำรองข้อมูล (.xlsx)</label>
+                <input type="file" id="importXlsxFile" class="form-control" accept=".xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="handleXlsxFileSelect(event)">
+              </div>
+
+              <!-- กล่องแสดงตัวอย่างข้อมูลที่ตรวจพบในไฟล์ -->
+              <div id="importFilePreviewBox" style="display: none; background: var(--surface-subtle); border: 1px dashed var(--border-strong); border-radius: 8px; padding: 12px; margin-bottom: 18px; font-size: 13px;">
+                <div style="font-weight: 700; color: var(--primary); margin-bottom: 4px;" id="importFileNameText">ไฟล์: -</div>
+                <div id="importSheetsSummaryText" style="color: var(--ink-secondary);">ตารางที่ตรวจพบ: -</div>
+              </div>
+
+              <button type="button" class="btn btn-danger" id="btnExecuteRestore" disabled onclick="confirmAndExecuteRestore()" style="width: 100%;">
+                <i class="bi bi-shield-lock-fill"></i> ดำเนินการนำเข้าข้อมูล
+              </button>
+            </div>
+
+          </div>
+        </div>
       <!-- View: Kiosk Mode (High-Contrast Display) -->
       <section class="app-view" id="view-kiosk">
         <div class="kiosk-container" style="position: fixed; inset: 0; background: #0b1220; z-index: 9999; overflow-y: auto; padding: 28px 40px; color: #f8fafc;">
