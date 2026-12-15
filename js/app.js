@@ -2053,18 +2053,18 @@ function openBookingDetailModal(bookingId) {
         '<strong style="font-size:17px; color:var(--primary);">' + escapeHtml(b.BookingID) + '</strong>' +
         statusBadge(st) +
         '</div>' +
-        '<table style="font-size:14px;">' +
-        '<tr><th style="width:130px;">ห้องประชุม</th><td>' + escapeHtml(b.RoomName) + '</td></tr>' +
-        '<tr><th>หัวข้อประชุม</th><td><strong>' + escapeHtml(b.Topic) + '</strong></td></tr>' +
-        '<tr><th>ผังโต๊ะเก้าอี้</th><td><strong style="color:var(--teal);"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(layoutText) + '</strong></td></tr>' +
-        '<tr><th>วันที่</th><td>' + escapeHtml(thaiDate) + '</td></tr>' +
-        '<tr><th>เวลา</th><td>' + escapeHtml(b.StartTime) + ' – ' + escapeHtml(b.EndTime) + ' น.</td></tr>' +
-        '<tr><th>ผู้จอง</th><td>' + escapeHtml(b.BookerName) + ' (' + escapeHtml(b.Department) + ')</td></tr>' +
-        '<tr><th>ผู้เข้าร่วม</th><td>' + escapeHtml(b.Participants) + ' คน (' + escapeHtml(b.MeetingType || 'On-site') + ')</td></tr>' +
-        '<tr><th>อุปกรณ์</th><td>' + escapeHtml(b.Equipment || '-') + '</td></tr>' +
-        '<tr><th>รายละเอียด</th><td>' + escapeHtml(b.Detail || '-') + '</td></tr>' +
+        '<table style="font-size:14px; width:100%; border-collapse:collapse;">' +
+        '<tr><th style="width:130px; text-align:left; padding:6px 0; color:var(--muted);">ห้องประชุม</th><td style="padding:6px 0;">' + escapeHtml(b.RoomName) + '</td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">หัวข้อประชุม</th><td style="padding:6px 0;"><strong>' + escapeHtml(b.Topic) + '</strong></td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผังโต๊ะเก้าอี้</th><td style="padding:6px 0;"><strong style="color:var(--teal);"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(layoutText) + '</strong></td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">วันที่</th><td style="padding:6px 0;">' + escapeHtml(thaiDate) + '</td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">เวลา</th><td style="padding:6px 0;">' + escapeHtml(b.StartTime) + ' – ' + escapeHtml(b.EndTime) + ' น.</td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผู้จอง</th><td style="padding:6px 0;">' + escapeHtml(b.BookerName) + ' (' + escapeHtml(b.Department) + ')</td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผู้เข้าร่วม</th><td style="padding:6px 0;">' + escapeHtml(b.Participants) + ' คน (' + escapeHtml(b.MeetingType || 'On-site') + ')</td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">อุปกรณ์</th><td style="padding:6px 0;">' + escapeHtml(b.Equipment || '-') + '</td></tr>' +
+        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">รายละเอียด</th><td style="padding:6px 0;">' + escapeHtml(b.Detail || '-') + '</td></tr>' +
         '</table>' +
-        '<div style="margin-top:14px; text-align:center;">' +
+        '<div style="margin-top:16px; text-align:center;">' +
           '<button type="button" class="btn btn-outline btn-sm" onclick="downloadBookingPdf(\'' + escapeHtml(b.BookingID) + '\')">' +
             '<i class="bi bi-file-earmark-pdf-fill" style="color:#dc2626;"></i> พิมพ์ / ดาวน์โหลดใบขอใช้ห้องประชุม (PDF)' +
           '</button>' +
@@ -2075,9 +2075,13 @@ function openBookingDetailModal(bookingId) {
         '</div>';
 
       openModal('detailModal');
-      new QRCode(document.getElementById('detailQrContainer'), {
-        text: qrUrl, width: 140, height: 140, colorDark: '#0f4c81', colorLight: '#ffffff'
-      });
+      var qrContainer = document.getElementById('detailQrContainer');
+      if (qrContainer) {
+        qrContainer.innerHTML = '';
+        new QRCode(qrContainer, {
+          text: qrUrl, width: 130, height: 130, colorDark: '#0f4c81', colorLight: '#ffffff'
+        });
+      }
     })
     .catch(function(err) { showToast(err.message, 'error'); })
     .finally(function() { setLoading(false); });
@@ -3010,7 +3014,6 @@ function showCalendarHoverTooltip(info) {
   var ev = info.event;
   var p = ev.extendedProps || {};
 
-  // ทำความสะอาดหัวข้อการประชุม
   var rawTopic = p.Topic || ev.title || 'การประชุม';
   var cleanTopic = rawTopic.replace(/^\d{1,2}:\d{2}\s*(น\.)?\s*(-|–)?\s*(\d{1,2}:\d{2}\s*(น\.)?)?\s*/i, '');
   cleanTopic = cleanTopic.replace(/\s*\([^)]*\)$/, '');
@@ -3033,7 +3036,6 @@ function showCalendarHoverTooltip(info) {
   var participants = p.Participants ? (p.Participants + ' คน') : '';
   var meetingType = p.MeetingType ? (' (' + p.MeetingType + ')') : '';
 
-  // ดึงวันที่จากอีเวนต์
   var dateStr = '';
   if (ev.start) {
     var y = ev.start.getFullYear();
@@ -3075,7 +3077,6 @@ function showCalendarHoverTooltip(info) {
 
   tip.innerHTML = html;
 
-  // คำนวณพิกัดให้อยู่ใกล้การ์ดโดยไม่หลุดขอบหน้าจอ
   var rect = info.el.getBoundingClientRect();
   var tipWidth = 295;
   var x = rect.left + (rect.width / 2) - (tipWidth / 2);
@@ -3086,7 +3087,6 @@ function showCalendarHoverTooltip(info) {
     x = window.innerWidth - tipWidth - 12;
   }
 
-  // หากด้านบนชิดขอบจอเกินไป ให้สลับมาแสดงด้านล่าง
   if (rect.top < 190) {
     y = rect.bottom + 8;
     tip.style.transform = 'translateY(0)';
