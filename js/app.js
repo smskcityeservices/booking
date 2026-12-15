@@ -408,12 +408,10 @@ function ensureTimeOptionExists(selectEl, timeVal) {
 function renderModernCalendarEventChip_(arg) {
   var p = arg.event.extendedProps || {};
   
-  // 1. ดึงและทำความสะอาดหัวข้อ (ตัดตัวเลขเวลาที่อาจติดมาข้างหน้าออก)
   var rawTopic = p.Topic || arg.event.title || 'ประชุม';
   var cleanTopic = rawTopic.replace(/^\d{1,2}:\d{2}\s*(น\.)?\s*(-|–)?\s*(\d{1,2}:\d{2}\s*(น\.)?)?\s*/i, '');
-  cleanTopic = cleanTopic.replace(/\s*\([^)]*\)$/, ''); // ตัดชื่อห้องข้างหลังออกถ้ามี
+  cleanTopic = cleanTopic.replace(/\s*\([^)]*\)$/, '');
 
-  // 2. ดึงเวลาเริ่ม-สิ้นสุด
   var sTime = p.StartTime || '';
   var eTime = p.EndTime || '';
   if (!sTime && arg.event.start) {
@@ -427,13 +425,13 @@ function renderModernCalendarEventChip_(arg) {
   var roomName = p.RoomName || '';
   var isPending = (p.Status === 'รออนุมัติ');
 
-  // 3. กำหนดสีตามห้องประชุม (หรือสี Event)
-  var roomColor = arg.event.backgroundColor || arg.event.borderColor || '#0f4c81';
-  var bgTint = hexToRgba_(roomColor, isPending ? 0.12 : 0.18);
+  // 🟢 ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor ของ Event หากไม่มีใช้สีน้ำเงินเริ่มต้น
+  var roomColor = p.Color || arg.event.backgroundColor || arg.event.borderColor || '#0f4c81';
+  var bgTint = hexToRgba_(roomColor, isPending ? 0.12 : 0.20);
 
   return {
     html:
-      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="background-color: ' + bgTint + '; border-left-color: ' + escapeHtml(roomColor) + ';">' +
+      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="background-color: ' + bgTint + '; border-left-color: ' + escapeHtml(roomColor) + ' !important;">' +
         '<div class="fc-chip-header">' +
           (timeStr ? '<span class="fc-chip-time">' + escapeHtml(timeStr) + '</span>' : '') +
           (roomName ? '<span class="fc-chip-room" title="' + escapeHtml(roomName) + '">' + escapeHtml(roomName) + '</span>' : '') +
