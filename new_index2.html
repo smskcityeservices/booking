@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+  <link rel="manifest" href="manifest.json">
+  <!-- Apple Touch Icon (สำหรับ iOS Home Screen) -->
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>ระบบจองห้องประชุมออนไลน์ | เทศบาลเมืองสมุทรสงคราม</title>
@@ -31,7 +34,8 @@
 
   <!-- Google Identity Services (GIS) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-
+  <!-- SheetJS (XLSX) สำหรับสำรองและนำเข้าไฟล์ .xlsx -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     /* ========================================================================
      * Taste Design System Tokens - Civic Precision Edition
@@ -1011,10 +1015,1064 @@
       background-size: 400% 100%;
       animation: shimmer 1.4s ease infinite;
     }
+/* ========================================================================
+     * Floating PWA Install Pill Button (ปรับโทนสีเป็นสีน้ำเงินตามธีมระบบ)
+     * ====================================================================== */
+    .pwa-floating-pill {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1500;
+      /* 🟢 เปลี่ยนเป็นโทนสีน้ำเงินตามธีมหลักของเว็บ (Primary) */
+      background: linear-gradient(135deg, #0f4c81 0%, #0a365f 100%);
+      color: #ffffff;
+      padding: 10px 16px 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px -5px rgba(15, 76, 129, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: transform 0.3s var(--ease-spring), opacity 0.3s ease;
+    }
+
+    .pwa-floating-pill.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .pwa-floating-pill:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 15px 30px -5px rgba(15, 76, 129, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .pwa-close-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .pwa-close-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+    /* ========================================================================
+     * Civic Taste Footer (ส่วนท้ายของระบบ)
+     * ====================================================================== */
+    .app-footer {
+      background: linear-gradient(180deg, #091e3a 0%, #061528 100%);
+      color: #94a3b8;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 35px 28px 24px;
+      margin-top: auto;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .footer-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1.3fr 1.2fr;
+      gap: 32px;
+    }
+
+    .footer-col-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .footer-version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-spring);
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer-version-pill:hover {
+      background: #38bdf8;
+      color: #091e3a;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .footer-contact-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .footer-contact-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #cbd5e1;
+    }
+
+    .footer-contact-list i {
+      color: #38bdf8;
+      font-size: 15px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .footer-contact-list a {
+      color: #cbd5e1;
+      text-decoration: none;
+      transition: color 0.16s ease;
+    }
+
+    .footer-contact-list a:hover {
+      color: #38bdf8;
+    }
+
+    /* Social Media Icons */
+    .footer-social-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .footer-social-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      text-decoration: none;
+      transition: all 0.2s var(--ease-spring);
+    }
+
+    .footer-social-btn:hover {
+      background: #0f4c81;
+      color: #ffffff;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    .footer-social-btn.fb:hover { background: #1877f2; border-color: #1877f2; }
+    .footer-social-btn.line:hover { background: #06c755; border-color: #06c755; }
+    .footer-social-btn.yt:hover { background: #ff0000; border-color: #ff0000; }
+    .footer-social-btn.web:hover { background: #0d9488; border-color: #0d9488; }
+
+    /* Bottom Copyright Bar */
+    .footer-bottom-bar {
+      max-width: 1440px;
+      margin: 24px auto 0;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+
+    @media (max-width: 900px) {
+      .footer-container {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .app-footer {
+        padding: 26px 16px 20px;
+      }
+      .footer-bottom-bar {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+    /* ========================================================================
+     * Room Timeline Schedule Grid (โทนสีน้ำเงินกรมท่าตามธีมระบบ)
+     * ====================================================================== */
+    .rt-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .rt-title-wrap h2 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary-deep);
+      letter-spacing: -0.015em;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rt-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .rt-controls-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .rt-mode-switch {
+      display: inline-flex;
+      background: #eef4fb;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .rt-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .rt-mode-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 76, 129, 0.28);
+    }
+
+    .rt-date-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .rt-nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #eef4fb;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+
+    .rt-nav-btn:hover {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .rt-date-input-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .rt-date-input-wrap input {
+      min-height: 36px !important;
+      width: 148px !important;
+      padding: 6px 34px 6px 12px !important;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rt-date-input-wrap i {
+      position: absolute;
+      right: 11px;
+      color: var(--primary);
+      pointer-events: none;
+      font-size: 14px;
+    }
+
+    .rt-today-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .rt-today-btn:hover {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .rt-full-date-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-left: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    /* Timeline Matrix */
+    .rt-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .rt-grid {
+      min-width: 820px;
+      width: 100%;
+    }
+
+    .rt-row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .rt-row:last-child { border-bottom: none; }
+
+    .rt-row-header {
+      background: #eef4fb;
+      border-bottom: 1px solid #cbd5e1;
+      height: 44px;
+      align-items: stretch;
+    }
+
+    .rt-room-col {
+      width: 215px;
+      min-width: 215px;
+      padding: 12px 16px;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .rt-row-header .rt-room-col {
+      background: #eef4fb;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      border-right-color: #cbd5e1;
+      z-index: 5;
+    }
+
+    .rt-room-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .rt-room-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .rt-room-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rt-track-col {
+      flex: 1;
+      display: flex;
+      position: relative;
+      min-width: 0;
+    }
+
+    .rt-hour-head {
+      flex: 1;
+      min-width: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      border-right: 1px solid #dbe5f1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rt-hour-head:last-child { border-right: none; }
+
+    .rt-slot {
+      flex: 1;
+      min-width: 46px;
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+      position: relative;
+    }
+
+    .rt-slot.is-half {
+      border-right: 1px dashed #e9eef5;
+    }
+
+    .rt-slot:last-child { border-right: none; }
+
+    .rt-slot:hover {
+      background: rgba(15, 76, 129, 0.07);
+    }
+
+    .rt-slot:hover::after {
+      content: '+';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: rgba(15, 76, 129, 0.45);
+      pointer-events: none;
+    }
+
+    .rt-slot.is-past {
+      background: #f8fafc;
+      cursor: not-allowed;
+    }
+
+    .rt-slot.is-past:hover {
+      background: #f1f5f9;
+    }
+
+    .rt-slot.is-past:hover::after {
+      content: '';
+    }
+
+    /* Booking Event Block */
+    .rt-event {
+      position: absolute;
+      border-radius: 9px;
+      padding: 6px 9px;
+      overflow: hidden;
+      cursor: pointer;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.28;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+      transition: transform 0.15s var(--ease-spring), box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .rt-event:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+      z-index: 3;
+      filter: brightness(0.98);
+    }
+
+    .rt-event.is-pending {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.45),
+        rgba(255, 255, 255, 0.45) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+      border-style: dashed !important;
+    }
+
+    .rt-ev-topic {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rt-ev-time {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1e293b;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rt-ev-booker {
+      font-size: 11px;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Current Time Vertical Red Line */
+    .rt-now-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #dc2626;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .rt-now-dot {
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+    }
+
+    /* Bottom Legend Bar */
+    .rt-legend-bar {
+      margin-top: 14px;
+      padding: 10px 16px;
+      background: #eef4fb;
+      border: 1px solid #dbe5f1;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .rt-legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .rt-swatch-solid {
+      width: 16px;
+      height: 12px;
+      border-radius: 4px;
+      background: rgba(15, 76, 129, 0.22);
+      border: 1.5px solid var(--primary);
+    }
+
+    .rt-swatch-stripe {
+      width: 16px;
+      height: 12px;
+      border-radius: 4px;
+      background-color: rgba(15, 76, 129, 0.16);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.6),
+        rgba(255, 255, 255, 0.6) 3px,
+        transparent 3px,
+        transparent 6px
+      );
+      border: 1.5px dashed var(--primary);
+    }
+
+    .rt-swatch-line {
+      width: 14px;
+      height: 3px;
+      background: #dc2626;
+      border-radius: 2px;
+    }
+
+    @media (max-width: 768px) {
+      .rt-room-col {
+        width: 155px;
+        min-width: 155px;
+        padding: 10px 10px;
+      }
+      .rt-full-date-label {
+        font-size: 14.5px;
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+    /* เครื่องหมายดอกจันสีแดงสำหรับช่องบังคับกรอก */
+    .req-star {
+      color: #dc2626 !important;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+    /* ========================================================================
+     * FullCalendar Buttons & Arrow Icons Fix (Civic Navy Taste-Design)
+     * ====================================================================== */
+    /* จัดการสไตล์ปุ่มของ FullCalendar ทั้งหมด */
+    .fc .fc-button {
+      background: #f1f5f9 !important;
+      border: 1px solid var(--border-strong) !important;
+      color: var(--primary) !important;
+      font-weight: 700 !important;
+      font-size: 13.5px !important;
+      padding: 6px 14px !important;
+      border-radius: var(--radius-sm) !important;
+      box-shadow: none !important;
+      transition: all 0.16s ease !important;
+      text-transform: none !important;
+    }
+
+    .fc .fc-button:hover:not(:disabled) {
+      background: #e2e8f0 !important;
+      color: var(--primary-deep) !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    .fc .fc-button-primary:not(:disabled).fc-button-active,
+    .fc .fc-button-primary:not(:disabled):active {
+      background: var(--primary) !important;
+      border-color: var(--primary) !important;
+      color: #ffffff !important;
+    }
+
+    /* ตกแต่งปุ่มเลื่อน Prev / Next ให้ไอคอนกึ่งกลางพอดี */
+    .fc .fc-prev-button, .fc .fc-next-button {
+      padding: 6px 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    /* Fallback แสดงลูกศร Font/Symbol หากเบราว์เซอร์ไม่แสดงไอคอน */
+    .fc .fc-icon-chevron-left::before {
+      content: "\F284" !important; /* Bootstrap Icon: bi-chevron-left */
+      font-family: "bootstrap-icons" !important;
+      font-size: 13px !important;
+      font-weight: bold !important;
+    }
+
+    .fc .fc-icon-chevron-right::before {
+      content: "\F285" !important; /* Bootstrap Icon: bi-chevron-right */
+      font-family: "bootstrap-icons" !important;
+      font-size: 13px !important;
+      font-weight: bold !important;
+    }
+
+    /* ปรับขนาดหัวข้อเดือน-ปี บนปฏิทิน */
+    .fc .fc-toolbar-title {
+      font-size: 18px !important;
+      font-weight: 800 !important;
+      color: var(--primary-deep) !important;
+      letter-spacing: -0.01em !important;
+    }
+    /* ========================================================================
+     * Premium Modern Calendar & Event Chips (Taste-Design Civic Edition)
+     * ====================================================================== */
+    
+    /* 1. ปรับแต่งโครงสร้างกริดและขอบปฏิทิน */
+    .fc {
+      --fc-border-color: #e2e8f0;
+      --fc-today-bg-color: #f0f7ff;
+      --fc-page-bg-color: #ffffff;
+      font-family: 'Sarabun', sans-serif !important;
+    }
+
+    .fc .fc-scrollgrid {
+      border: 1px solid #cbd5e1 !important;
+      border-radius: var(--radius-md) !important;
+      overflow: hidden !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    /* 2. หัวตารางวันในสัปดาห์ (อาทิตย์ - เสาร์) */
+    .fc .fc-col-header-cell {
+      background: #f8fafc !important;
+      padding: 10px 0 !important;
+      border-bottom: 2px solid #cbd5e1 !important;
+    }
+
+    .fc .fc-col-header-cell-cushion {
+      font-size: 13.5px !important;
+      font-weight: 700 !important;
+      color: #334155 !important;
+      letter-spacing: -0.01em !important;
+      text-decoration: none !important;
+    }
+
+    /* เน้นสีวันอาทิตย์ (แดงสุภาพ) และวันเสาร์ (ฟ้าสุภาพ) */
+    .fc-day-sun .fc-col-header-cell-cushion { color: #e11d48 !important; }
+    .fc-day-sat .fc-col-header-cell-cushion { color: #0284c7 !important; }
+
+    /* 3. ช่องตารางแต่ละวัน */
+    .fc .fc-daygrid-day-frame {
+      min-height: 105px !important;
+      padding: 4px 5px !important;
+      transition: background-color 0.15s ease !important;
+      cursor: pointer !important;
+    }
+
+    .fc .fc-daygrid-day-frame:hover {
+      background-color: rgba(240, 247, 255, 0.75) !important;
+    }
+
+    /* วันที่มุมบนขวา */
+    .fc .fc-daygrid-day-top {
+      flex-direction: row-reverse !important;
+      padding: 2px 4px 4px !important;
+    }
+
+    .fc .fc-daygrid-day-number {
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      color: #475569 !important;
+      font-variant-numeric: tabular-nums !important;
+      text-decoration: none !important;
+      padding: 2px 6px !important;
+      border-radius: 6px !important;
+    }
+
+    /* วันนี้ (Today) ให้เด่นชัดเป็นวงกลมน้ำเงินพรีเมียม */
+    .fc-day-today .fc-daygrid-day-number {
+      background: var(--primary) !important;
+      color: #ffffff !important;
+      border-radius: 999px !important;
+      min-width: 24px !important;
+      height: 24px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.35) !important;
+    }
+
+    /* วันของเดือนอื่นให้จางลง */
+    .fc-day-other .fc-daygrid-day-number {
+      color: #cbd5e1 !important;
+      opacity: 0.7 !important;
+    }
+
+    /* 4. ปรับเปลี่ยน Event จากจุดกลมธรรมดาเป็น Card Chips สวยงาม */
+    .fc-daygrid-event-harness {
+      margin-bottom: 3px !important;
+    }
+
+    .fc-direction-ltr .fc-daygrid-event.fc-event-end,
+    .fc-direction-rtl .fc-daygrid-event.fc-event-start {
+      margin: 0 !important;
+    }
+
+    .fc .fc-daygrid-event {
+      border: none !important;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+
+    /* สไตล์การ์ดกิจกรรมข้างใน */
+    .fc-modern-chip {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 2px !important;
+      padding: 4px 7px !important;
+      border-radius: 6px !important;
+      border-left: 3.5px solid var(--primary) !important;
+      background: #eff6ff !important;
+      border-top: 1px solid rgba(0,0,0,0.04) !important;
+      border-right: 1px solid rgba(0,0,0,0.04) !important;
+      border-bottom: 1px solid rgba(0,0,0,0.04) !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+      cursor: pointer !important;
+      transition: transform 0.14s var(--ease-spring), box-shadow 0.14s ease !important;
+      line-height: 1.25 !important;
+    }
+
+    .fc-modern-chip:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 4px 8px rgba(15, 23, 42, 0.12) !important;
+      filter: brightness(0.97) !important;
+    }
+
+    /* แถบบน: เวลา และ ห้อง */
+    .fc-chip-header {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 4px !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+    }
+
+    .fc-chip-time {
+      color: #0369a1 !important;
+      font-variant-numeric: tabular-nums !important;
+      white-space: nowrap !important;
+    }
+
+    .fc-chip-room {
+      color: #64748b !important;
+      font-size: 10.5px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 80px !important;
+    }
+
+    /* แถบล่าง: หัวข้อการประชุม */
+    .fc-chip-topic {
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      color: #0f172a !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    /* สถานะรออนุมัติ: แถบลายทแยงสุภาพ */
+    .fc-modern-chip.is-pending {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.55),
+        rgba(255, 255, 255, 0.55) 5px,
+        transparent 5px,
+        transparent 10px
+      ) !important;
+      border-left-style: dashed !important;
+    }
+
+    /* ลิงก์ +ดูเพิ่มเติม (+more) */
+    .fc .fc-daygrid-more-link {
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      color: var(--primary) !important;
+      background: #e2e8f0 !important;
+      padding: 1px 7px !important;
+      border-radius: 999px !important;
+      text-decoration: none !important;
+      display: inline-block !important;
+      margin-top: 2px !important;
+    }
+    .fc .fc-daygrid-more-link:hover {
+      background: #cbd5e1 !important;
+    }
+
+    /* Popover แสดงรายการวันที่ล้น */
+    .fc-popover {
+      border: 1px solid var(--border-strong) !important;
+      border-radius: var(--radius-md) !important;
+      box-shadow: var(--shadow-lg) !important;
+      overflow: hidden !important;
+      background: #ffffff !important;
+    }
+    .fc-popover-header {
+      background: #f8fafc !important;
+      padding: 8px 12px !important;
+      font-weight: 700 !important;
+      color: var(--primary-deep) !important;
+    }
+    /* ========================================================================
+     * Calendar Event Hover Popover / Tooltip (กรอบพรีวิวรายละเอียดเมื่อชี้เมาส์)
+     * ====================================================================== */
+    .cal-hover-tooltip {
+      position: fixed;
+      z-index: 1200;
+      pointer-events: none;
+      background: var(--surface, #ffffff);
+      border: 1px solid var(--border-strong, #cbd5e1);
+      border-radius: var(--radius-md, 12px);
+      padding: 14px 16px;
+      box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.22), 0 4px 10px rgba(15, 23, 42, 0.08);
+      width: 295px;
+      max-width: 90vw;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: opacity 0.16s ease, transform 0.16s var(--ease-spring);
+      line-height: 1.45;
+      color: var(--ink, #0f172a);
+    }
+
+    .cal-hover-tooltip.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .cal-tip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .cal-tip-id {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted, #64748b);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-tip-topic {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary, #0f4c81);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .cal-tip-meta {
+      font-size: 12.5px;
+      color: var(--ink-secondary, #334155);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cal-tip-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    .cal-tip-row i {
+      color: var(--primary, #0f4c81);
+      font-size: 13px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .cal-tip-footer {
+      margin-top: 10px;
+      padding-top: 7px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 11.5px;
+      color: var(--teal, #0d9488);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    /* ========================================================================
+     * Distinct Styling for Past Days (การแสดงผลวันในอดีตด้วยสีที่แตกต่าง)
+     * ====================================================================== */
+    
+    /* 1. สีพื้นหลังช่องวันในอดีต (มุมมองรายเดือน DayGrid) */
+    .fc .fc-day-past {
+      background-color: #f8fafc !important;
+    }
+
+    .fc .fc-day-past .fc-daygrid-day-frame {
+      background-color: #f8fafc !important;
+      cursor: not-allowed !important;
+    }
+
+    /* เมื่อชี้เมาส์ที่ช่องว่างวันในอดีต ไม่ให้ไฮไลต์สีฟ้า */
+    .fc .fc-day-past .fc-daygrid-day-frame:hover {
+      background-color: #f1f5f9 !important;
+    }
+
+    /* 2. ตัวเลขวันที่ในอดีต: ปรับเป็นสีเทาหม่น นุ่มนวล ไม่แย่งสายตา */
+    .fc .fc-day-past .fc-daygrid-day-number {
+      color: #94a3b8 !important;
+      font-weight: 500 !important;
+    }
+
+    /* กรณีวันของเดือนอื่นที่อยู่ในอดีต ให้จางลงไปอีกระดับ */
+    .fc .fc-day-other.fc-day-past .fc-daygrid-day-number {
+      color: #cbd5e1 !important;
+      opacity: 0.55 !important;
+    }
+
+    /* 3. การ์ดกิจกรรมในอดีต (Past Event Chips): ลดความเด่นลงเพื่อให้กิจกรรมปัจจุบัน/อนาคตเด่นชัดกว่า */
+    .fc .fc-day-past .fc-modern-chip {
+      opacity: 0.65 !important;
+      filter: grayscale(20%) !important;
+      border-left-width: 2.5px !important;
+      box-shadow: none !important;
+    }
+
+    /* เมื่อนำเมาส์ไปชี้ที่การ์ดในอดีต ให้สว่างชัดขึ้นมา 100% พร้อมเมาส์คลิกเพื่ออ่านรายละเอียด */
+    .fc .fc-day-past .fc-modern-chip:hover {
+      opacity: 1 !important;
+      filter: grayscale(0%) !important;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12) !important;
+      cursor: pointer !important;
+    }
+
+    /* 4. มุมมองสัปดาห์ / วัน (TimeGrid Week / Day View) สำหรับคอลัมน์วันในอดีต */
+    .fc .fc-timegrid-col.fc-day-past {
+      background-color: #f8fafc !important;
+    }
+
+    .fc .fc-timegrid-col.fc-day-past .fc-timegrid-col-frame {
+      background-color: #f8fafc !important;
+    }
   </style>
 </head>
 <body>
-
   <!-- Sidebar Navigation -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
@@ -1022,7 +2080,6 @@
       <i id="sidebarLogoIcon" class="bi bi-building-fill-check" style="font-size: 24px; color: #38bdf8; flex-shrink: 0;"></i>
       <span id="orgNameLabel">เทศบาลเมืองสมุทรสงคราม</span>
     </div>
-
     <div class="sidebar-menu">
       <div class="sidebar-section-label">ภาพรวมและการจอง</div>
       <button type="button" class="nav-item active" data-view="dashboard" onclick="navigateTo('dashboard')">
@@ -1030,7 +2087,7 @@
       </button>
       <button type="button" class="nav-item nav-item-cta" data-view="booking" onclick="navigateTo('booking')">
         <i class="bi bi-calendar-plus"></i><span>จองห้องประชุม</span>
-        <span class="badge-cta-pulse">จองด่วน</span>
+        <span class="badge-cta-pulse">คลิกที่นี่</span>
       </button>
       <button type="button" class="nav-item auth-required-nav" data-view="calendar" onclick="navigateTo('calendar')" style="display:none;">
         <i class="bi bi-calendar3"></i><span>ตารางการใช้ห้อง</span>
@@ -1049,6 +2106,10 @@
       <button type="button" class="nav-item auth-required-nav" data-view="mybookings" onclick="navigateTo('mybookings')" style="display:none;">
         <i class="bi bi-journal-check"></i><span>รายการของฉัน</span>
         <span id="sidebarMyBookingsBadge" class="nav-badge" style="display:none;">0</span>
+      </button>
+      <!-- ปุ่มเมนูรายงานการใช้ห้องประชุม -->
+      <button type="button" class="nav-item auth-required-nav" data-view="report" onclick="navigateTo('report')" style="display:none;">
+        <i class="bi bi-file-earmark-bar-graph"></i><span>รายงานการใช้ห้อง</span>
       </button>
       <button type="button" class="nav-item auth-required-nav" data-view="stats" onclick="navigateTo('stats')" style="display:none;">
         <i class="bi bi-search"></i><span>สถิติและค้นหา</span>
@@ -1101,28 +2162,123 @@
 
     <main class="app-body">
 
-      <!-- View: Dashboard -->
+      <!-- View: Dashboard (ภาพรวมวันนี้ตามแบบ พร้อมสถิติและกราฟ) -->
+      <!-- View: Dashboard (ภาพรวมวันนี้ตามแบบ พร้อมสถิติและกราฟ) -->
       <section class="app-view active" id="view-dashboard">
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-icon" style="background:#e0f2fe; color:#0369a1;"><i class="bi bi-door-open"></i></div>
-            <div><div class="kpi-label">ห้องประชุมทั้งหมด</div><div id="kpiTotalRooms" class="kpi-value" style="color:var(--primary);">0</div></div>
+
+        <!-- 🟢 1. ปฏิทินแสดงผลรายการจอง & ตรวจสอบห้องว่างด้านบนสุดของ Dashboard -->
+        <div class="card" style="margin-bottom: 22px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <div>
+              <div class="card-title">
+                <i class="bi bi-calendar3" style="color: var(--primary);"></i> ปฏิทินการใช้ห้องประชุม &amp; ตรวจสอบห้องว่าง
+              </div>
+              <div style="font-size: 13px; color: var(--muted); margin-top: 3px;">
+                <span style="color: var(--primary); font-weight: 600;"><i class="bi bi-info-circle"></i> คลิกที่รายการประชุมเพื่อดูรายละเอียด</span> &bull; 
+                <span style="color: var(--teal); font-weight: 600;"><i class="bi bi-cursor-fill"></i> คลิกที่ช่องวันที่เพื่อทำการจองทันที</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <select id="dashCalendarRoomFilter" class="form-control" style="width: 195px; min-height: 36px; padding: 6px 10px;" onchange="loadDashboardCalendar_()">
+                <option value="">ทุกห้องประชุม</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadDashboardCalendar_()">
+                <i class="bi bi-arrow-clockwise"></i> รีเฟรชปฏิทิน
+              </button>
+            </div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-icon" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i></div>
-            <div><div class="kpi-label">ห้องว่างวันนี้</div><div id="kpiAvailToday" class="kpi-value" style="color:var(--success);">0</div></div>
+          <div id="dashCalendarLegend" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;"></div>
+          <div id="dashFullCalendarEl" style="background: var(--surface); border-radius: 8px;"></div>
+        </div>
+                   
+        <!-- ส่วนหัว: ภาพรวมวันนี้ -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <h2 style="font-size: 22px; font-weight: 800; color: var(--primary-deep); letter-spacing: -0.015em; margin: 0;">ภาพรวมวันนี้</h2>
+            <div id="dashTodayDateLabel" style="font-size: 14px; color: var(--muted); margin-top: 3px; font-weight: 600;">-</div>
           </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadDashboard()" style="background:#fff;">
+            <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
+          </button>
+        </div>
+
+        <!-- การ์ด 4 ใบด้านบนตามแบบตัวอย่าง -->
+        <div class="kpi-grid" style="margin-bottom: 22px;">
+          <!-- 1. การประชุมวันนี้ -->
           <div class="kpi-card">
-            <div class="kpi-icon" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-calendar-check"></i></div>
-            <div><div class="kpi-label">การจองวันนี้</div><div id="kpiBookedToday" class="kpi-value" style="color:var(--danger);">0</div></div>
+            <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">
+              <i class="bi bi-calendar2-event-fill"></i>
+            </div>
+            <div>
+              <div id="dashTodayMeetingsCount" class="kpi-value" style="color:var(--ink);">0</div>
+              <div class="kpi-label">การประชุมวันนี้</div>
+            </div>
           </div>
+
+          <!-- 2. ห้องว่างขณะนี้ -->
           <div class="kpi-card">
-            <div class="kpi-icon" style="background:#fef3c7; color:#b45309;"><i class="bi bi-hourglass-split"></i></div>
-            <div><div class="kpi-label">รออนุมัติ</div><div id="kpiPending" class="kpi-value" style="color:var(--warning);">0</div></div>
+            <div class="kpi-icon" style="background:#dcfce7;">
+              <span style="width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #86efac, #16a34a); display: inline-block; box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);"></span>
+            </div>
+            <div>
+              <div id="dashRoomsFreeNow" class="kpi-value" style="color:var(--success);">0</div>
+              <div class="kpi-label">ห้องว่างขณะนี้</div>
+            </div>
+          </div>
+
+          <!-- 3. ห้องกำลังใช้งาน -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#fee2e2;">
+              <span style="width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626); display: inline-block; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);"></span>
+            </div>
+            <div>
+              <div id="dashRoomsBusyNow" class="kpi-value" style="color:var(--danger);">0</div>
+              <div class="kpi-label">ห้องกำลังใช้งาน</div>
+            </div>
+          </div>
+
+          <!-- 4. รออนุมัติ -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">
+              <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div>
+              <div id="dashPendingCount" class="kpi-value" style="color:var(--warning);">0</div>
+              <div class="kpi-label">รออนุมัติ (7 วัน)</div>
+            </div>
           </div>
         </div>
 
-        <!-- Dashboard Quick Approval (Admin/Approver) -->
+        <!-- แถวกลาง: 2 การ์ดคู่กัน (สถานะห้องขณะนี้ vs การประชุมที่กำลังจะมาถึง) -->
+        <div class="grid-2" style="margin-bottom: 24px;">
+          
+          <!-- การ์ดฝั่งซ้าย: สถานะห้องขณะนี้ -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-door-open-fill" style="color: #b45309;"></i> สถานะห้องขณะนี้
+              </div>
+            </div>
+            <div id="dashRoomStatusList" style="display: flex; flex-direction: column;">
+              <div style="padding: 24px; text-align: center; color: var(--muted);">กำลังโหลดข้อมูลสถานะห้อง...</div>
+            </div>
+          </div>
+
+          <!-- การ์ดฝั่งขวา: การประชุมที่กำลังจะมาถึง -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-arrow-right-circle-fill" style="color: var(--primary);"></i> การประชุมที่กำลังจะมาถึง
+              </div>
+            </div>
+            <div id="dashUpcomingMeetingsList" style="display: flex; flex-direction: column;">
+              <div style="padding: 24px; text-align: center; color: var(--muted);">กำลังโหลดรายการประชุม...</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dashboard Quick Approval (เฉพาะ Admin/Approver) -->
         <div class="card" id="dashPendingCardContainer" style="display:none; border-left: 4px solid #d97706;">
           <div class="card-header">
             <div class="card-title"><i class="bi bi-clock-history" style="color:#d97706;"></i> รายการจองล่าสุดที่รออนุมัติ</div>
@@ -1138,6 +2294,7 @@
           </div>
         </div>
 
+        <!-- สถิติสะสมและห้องยอดนิยม -->
         <div class="kpi-grid">
           <div class="kpi-card" style="display:block;"><div class="kpi-label">การจองทั้งหมดในระบบ</div><div id="kpiTotalBookings" class="kpi-value" style="font-size:21px; color:var(--ink);">0</div></div>
           <div class="kpi-card" style="display:block;"><div class="kpi-label">อนุมัติ / เสร็จสิ้น</div><div id="kpiApproved" class="kpi-value" style="font-size:21px; color:var(--success);">0</div></div>
@@ -1145,6 +2302,7 @@
           <div class="kpi-card" style="display:block;"><div class="kpi-label">ห้องยอดนิยมสูงสุด</div><div id="kpiMostUsed" style="font-size:16px; font-weight:700; color:var(--teal); margin-top:4px;">-</div><small id="kpiMostUsedSub" style="color:var(--muted);"></small></div>
         </div>
 
+        <!-- กราฟสถิติ -->
         <div class="grid-2" style="margin-bottom:20px;">
           <div class="card" style="margin-bottom:0;">
             <div class="card-header"><div class="card-title"><i class="bi bi-bar-chart"></i> สถิติการใช้งานแยกตามห้องประชุม</div></div>
@@ -1192,11 +2350,18 @@
             <canvas id="chartByDepartment" style="display: none;"></canvas>
           </div>
         </div>
+
+        <!-- แท็กซ่อนสำหรับรักษาตัวแปรเดิม (ป้องกัน JS Error) -->
+        <span id="kpiTotalRooms" style="display:none;"></span>
+        <span id="kpiAvailToday" style="display:none;"></span>
+        <span id="kpiBookedToday" style="display:none;"></span>
+        <span id="kpiPending" style="display:none;"></span>
       </section>
 
-      <!-- View: Booking -->
+     <!-- View: Booking -->
       <section class="app-view" id="view-booking">
-        <div class="card">
+        <!-- 1. ตรวจสอบสถานะห้องว่างอัตโนมัติประจำวัน -->
+        <div class="card mb-4">
           <div class="card-header" style="margin-bottom: 16px;">
             <div class="card-title"><i class="bi bi-calendar-check"></i> 1. ตรวจสอบสถานะห้องว่างอัตโนมัติประจำวัน</div>
             <div style="display: flex; align-items: center; gap: 8px; background: var(--surface-subtle); padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);">
@@ -1209,27 +2374,30 @@
           </div>
         </div>
 
+        <!-- 2. กรอกข้อมูลการจองและกำหนดรูปแบบห้องประชุม -->
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="bi bi-pencil-square"></i> 2. กรอกข้อมูลการจองและกำหนดรูปแบบห้องประชุม</div></div>
           <form id="bookingForm" onsubmit="submitBookingForm(event)">
             <div class="form-grid">
-              <div class="form-group"><label>ชื่อผู้จอง *</label><input type="text" id="bkName" class="form-control" required></div>
-              <div class="form-group"><label>หน่วยงาน (กอง/สำนัก) *</label><select id="bkDept" class="form-control" required></select></div>
-              <div class="form-group"><label>เบอร์โทรศัพท์ติดต่อ *</label><input type="tel" id="bkPhone" class="form-control" placeholder="0812345678" required></div>
-              <div class="form-group"><label>อีเมลผู้ใช้งาน *</label><input type="email" id="bkEmail" class="form-control" required></div>
+              <div class="form-group"><label>ชื่อผู้จอง <span class="req-star">*</span></label><input type="text" id="bkName" class="form-control" required></div>
+              <div class="form-group"><label>หน่วยงาน (กอง/สำนัก) <span class="req-star">*</span></label><select id="bkDept" class="form-control" required></select></div>
+              <div class="form-group"><label>เบอร์โทรศัพท์ติดต่อ <span class="req-star">*</span></label><input type="tel" id="bkPhone" class="form-control" placeholder="0812345678" required></div>
+              <div class="form-group"><label>อีเมลผู้ใช้งาน <span class="req-star">*</span></label><input type="email" id="bkEmail" class="form-control" required></div>
             </div>
 
             <div class="form-grid">
-              <div class="form-group"><label>ห้องประชุม *</label><select id="bkRoomId" class="form-control" onchange="syncSelectedRoomCard(); triggerAutoCheckAvailability();" required></select></div>
-              <div class="form-group"><label>วันที่ใช้งาน *</label><input type="text" id="bkDate" class="form-control" onchange="syncDateFromForm()" placeholder="-- เลือกวันที่ --" readonly style="cursor:pointer;" required></div>
+              <div class="form-group"><label>ห้องประชุม <span class="req-star">*</span></label><select id="bkRoomId" class="form-control" onchange="syncSelectedRoomCard(); triggerAutoCheckAvailability();" required></select></div>
+              <div class="form-group"><label>วันที่ใช้งาน <span class="req-star">*</span></label><input type="text" id="bkDate" class="form-control" onchange="syncDateFromForm()" placeholder="-- เลือกวันที่ --" readonly style="cursor:pointer;" required></div>
             </div>
 
+            <!-- 🟢 ส่วนกำหนดช่วงเวลาการใช้งานฉบับสมบูรณ์ (แก้ปัญหาแสดง ...) -->
             <div class="form-group" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-                <label style="font-weight: 700; color: var(--primary); margin: 0;"><i class="bi bi-clock"></i> กำหนดช่วงเวลาการใช้งาน *</label>
+                <label style="font-weight: 700; color: var(--primary); margin: 0;"><i class="bi bi-clock"></i> กำหนดช่วงเวลาการใช้งาน <span class="req-star">*</span></label>
                 <div id="bookingDurationText" class="tabular" style="font-size: 13px; font-weight: 700; background: #f0fdf4; color: #166534; padding: 3px 12px; border-radius: 999px; border: 1px solid #bbf7d0;">รวม 0 นาที</div>
               </div>
 
+              <!-- ปุ่มลัดช่วงเวลา -->
               <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
                 <button type="button" class="time-preset-btn" onclick="applyTimePreset('08:30', '12:00', this)"><i class="bi bi-sun"></i> เช้า (08:30 - 12:00)</button>
                 <button type="button" class="time-preset-btn" onclick="applyTimePreset('13:00', '16:30', this)"><i class="bi bi-moon"></i> บ่าย (13:00 - 16:30)</button>
@@ -1238,23 +2406,33 @@
                 <button type="button" class="time-preset-btn" onclick="applyTimeDuration(120, this)"><i class="bi bi-stopwatch"></i> 2 ชม.</button>
               </div>
 
+              <!-- Dropdown เวลาเริ่มต้น และ เวลาสิ้นสุด -->
               <div class="form-grid" style="margin-bottom: 0;">
-                <div class="form-group"><label>เวลาเริ่มต้น</label><select id="bkStart" class="form-control tabular" onchange="onStartTimeChanged(); triggerAutoCheckAvailability();" required></select></div>
-                <div class="form-group"><label>เวลาสิ้นสุด</label><select id="bkEnd" class="form-control tabular" onchange="onEndTimeChanged(); triggerAutoCheckAvailability();" required></select></div>
+                <div class="form-group">
+                  <label>เวลาเริ่มต้น</label>
+                  <select id="bkStart" class="form-control tabular" onchange="onStartTimeChanged(); triggerAutoCheckAvailability();" required></select>
+                </div>
+                <div class="form-group">
+                  <label>เวลาสิ้นสุด</label>
+                  <select id="bkEnd" class="form-control tabular" onchange="onEndTimeChanged(); triggerAutoCheckAvailability();" required></select>
+                </div>
               </div>
             </div>
 
+            <!-- กล่องแจ้งเตือนความพร้อมของห้องแบบ Real-time -->
             <div id="liveAvailStatusBox" style="margin-top: 14px;"></div>
 
+            <!-- รูปแบบผังโต๊ะเก้าอี้ -->
             <div class="form-group" style="margin-top: 20px;">
-              <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;"><i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม *</label>
+              <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;"><i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม <span class="req-star">*</span></label>
               <input type="hidden" id="bkSeatingLayout" value="แบบชั้นเรียน (Classroom)">
               <div class="layout-grid" id="bookingLayoutGrid"></div>
             </div>
 
+            <!-- รายละเอียดการประชุม -->
             <div class="form-grid" style="margin-top: 20px;">
-              <div class="form-group"><label>หัวข้อการประชุม / กิจกรรม *</label><input type="text" id="bkTopic" class="form-control" placeholder="เช่น ประชุมหัวหน้าส่วนราชการ ประจำเดือน" required></div>
-              <div class="form-group"><label>จำนวนผู้เข้าร่วม (คน) *</label><input type="number" id="bkParticipants" class="form-control tabular" min="1" value="10" required></div>
+              <div class="form-group"><label>หัวข้อการประชุม / กิจกรรม <span class="req-star">*</span></label><input type="text" id="bkTopic" class="form-control" placeholder="เช่น ประชุมหัวหน้าส่วนราชการ ประจำเดือน" required></div>
+              <div class="form-group"><label>จำนวนผู้เข้าร่วม (คน) <span class="req-star">*</span></label><input type="number" id="bkParticipants" class="form-control tabular" min="1" value="10" required></div>
               <div class="form-group">
                 <label>ลักษณะการประชุม</label>
                 <select id="bkMeetingType" class="form-control" onchange="onMeetingTypeChanged()">
@@ -1304,18 +2482,68 @@
         </div>
       </section>
 
-      <!-- View: Calendar -->
+      <!-- View: Calendar (ไทม์ไลน์รายวัน + สลับดู FullCalendar) -->
       <section class="app-view" id="view-calendar">
         <div class="card">
-          <div class="card-header">
-            <div class="card-title"><i class="bi bi-calendar3"></i> ตารางการใช้ห้องประชุมออนไลน์</div>
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-              <select id="calendarRoomFilter" class="form-control" style="width: 210px; min-height: 36px;" onchange="loadCalendarEvents()"><option value="">ทุกห้องประชุม</option></select>
-              <button type="button" class="btn btn-outline btn-sm" onclick="loadCalendarEvents()"><i class="bi bi-arrow-clockwise"></i> รีเฟรช</button>
+          <div class="rt-header-top">
+            <div class="rt-title-wrap">
+              <h2><i class="bi bi-calendar-range" style="color: var(--primary);"></i> ตารางห้องประชุม</h2>
+              <div class="rt-subtitle">คลิกช่องว่างเพื่อจอง &middot; คลิกแถบสีเพื่อดูรายละเอียด</div>
+            </div>
+
+            <div class="rt-controls-right">
+              <div class="rt-mode-switch" role="tablist" aria-label="รูปแบบมุมมองตาราง">
+                <button type="button" class="rt-mode-btn active" id="btnCalModeTimeline" onclick="switchCalendarMode('timeline')">
+                  <i class="bi bi-bar-chart-steps"></i> ไทม์ไลน์
+                </button>
+                <button type="button" class="rt-mode-btn" id="btnCalModeFull" onclick="switchCalendarMode('fullcalendar')">
+                  <i class="bi bi-calendar3"></i> ปฏิทิน
+                </button>
+              </div>
+              <select id="calendarRoomFilter" class="form-control" style="width: 195px; min-height: 36px; padding: 6px 10px;" onchange="loadCalendarEvents()">
+                <option value="">ทุกห้องประชุม</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadCalendarEvents()">
+                <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+              </button>
             </div>
           </div>
-          <div id="calendarLegend" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;"></div>
-          <div id="fullCalendarEl" style="background: var(--surface); border-radius: 8px;"></div>
+
+          <!-- มุมมองที่ 1: ไทม์ไลน์ห้องประชุมรายวัน (ค่าเริ่มต้นตามแบบ) -->
+          <div id="timelineCalendarWrap">
+            <div class="rt-date-toolbar">
+              <button type="button" class="rt-nav-btn" onclick="shiftTimelineDate(-1)" title="วันก่อนหน้า">
+                <i class="bi bi-caret-left-fill"></i>
+              </button>
+              <div class="rt-date-input-wrap">
+                <input type="text" id="timelineDateInput" readonly placeholder="เลือกวันที่">
+                <i class="bi bi-calendar3"></i>
+              </div>
+              <button type="button" class="rt-nav-btn" onclick="shiftTimelineDate(1)" title="วันถัดไป">
+                <i class="bi bi-caret-right-fill"></i>
+              </button>
+              <button type="button" class="rt-today-btn" onclick="goTimelineToday()">วันนี้</button>
+              <div id="timelineFullDateLabel" class="rt-full-date-label">-</div>
+            </div>
+
+            <div class="rt-scroll-wrap">
+              <div id="roomTimelineGrid" class="rt-grid">
+                <div style="padding: 28px; text-align: center; color: var(--muted);">กำลังโหลดตารางห้องประชุม...</div>
+              </div>
+            </div>
+
+            <div class="rt-legend-bar">
+              <span class="rt-legend-chip"><span class="rt-swatch-solid"></span> แถบทึบ = อนุมัติแล้ว</span>
+              <span class="rt-legend-chip"><span class="rt-swatch-stripe"></span> แถบลายทแยง = รออนุมัติ</span>
+              <span class="rt-legend-chip"><span class="rt-swatch-line"></span> เส้นแดง = เวลาปัจจุบัน</span>
+            </div>
+          </div>
+
+          <!-- มุมมองที่ 2: FullCalendar (เดือน / สัปดาห์ / วัน / รายการ) -->
+          <div id="fullCalendarWrap" style="display: none;">
+            <div id="calendarLegend" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;"></div>
+            <div id="fullCalendarEl" style="background: var(--surface); border-radius: 8px;"></div>
+          </div>
         </div>
       </section>
 
@@ -1396,6 +2624,7 @@
           <button type="button" class="btn btn-outline btn-sm tab-btn" onclick="switchAdminTab('rooms', this)"><i class="bi bi-door-open"></i> จัดการห้องประชุม</button>
           <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('users', this)"><i class="bi bi-people"></i> จัดการผู้ใช้งาน</button>
           <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('settings', this)"><i class="bi bi-sliders"></i> ตั้งค่าระบบ</button>
+          <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('backup', this)"><i class="bi bi-database-down"></i> สำรอง/นำเข้าข้อมูล</button>
           <button type="button" class="btn btn-outline btn-sm tab-btn admin-only-tab" onclick="switchAdminTab('audit', this)"><i class="bi bi-shield-check"></i> ประวัติระบบ (Audit Log)</button>
         </div>
 
@@ -1544,6 +2773,63 @@
             </div>
           </div>
         </div>
+        <!-- Tab 7: Backup & Restore (.xlsx) -->
+        <div class="tab-panel" id="admin-tab-backup" style="display: none;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px;">
+            
+            <!-- การ์ดที่ 1: สำรองข้อมูลออกเป็น .xlsx -->
+            <div class="card" style="margin-bottom: 0;">
+              <div class="card-header">
+                <div class="card-title">
+                  <i class="bi bi-cloud-arrow-down-fill" style="color: #0284c7;"></i> สำรองข้อมูลระบบ (Export to .xlsx)
+                </div>
+              </div>
+              <p style="font-size: 13.5px; color: var(--muted); line-height: 1.6; margin-bottom: 18px;">
+                ดาวน์โหลดข้อมูลทั้งหมดของระบบ (ห้องประชุม, ประวัติการจอง, บัญชีผู้ใช้, การตั้งค่า, Audit Log) ออกมาเป็นไฟล์ Excel (<strong>.xlsx</strong>) เพื่อเก็บรักษาเป็นชุดข้อมูลสำรองภายนอก
+              </p>
+              <div style="background: var(--surface-subtle); padding: 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; color: var(--ink-secondary); margin-bottom: 20px;">
+                <div style="font-weight: 700; margin-bottom: 4px;"><i class="bi bi-check-circle-fill" style="color: #10b981;"></i> ข้อมูลในไฟล์สำรองประกอบด้วย:</div>
+                <div>&bull; ตารางห้องประชุม (Rooms)</div>
+                <div>&bull; ตารางรายการจองทั้งหมด (Bookings)</div>
+                <div>&bull; ตารางบัญชีผู้ใช้งาน (Users)</div>
+                <div>&bull; ตารางการตั้งค่าระบบ (Settings)</div>
+                <div>&bull; บันทึกประวัติการใช้งาน (AuditLog)</div>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="exportDatabaseToXlsx()" style="width: 100%;">
+                <i class="bi bi-file-earmark-excel-fill"></i> ดาวน์โหลดไฟล์สำรองข้อมูล (.xlsx)
+              </button>
+            </div>
+
+            <!-- การ์ดที่ 2: นำเข้าข้อมูลจาก .xlsx -->
+            <div class="card" style="margin-bottom: 0; border-top: 4px solid #dc2626;">
+              <div class="card-header">
+                <div class="card-title" style="color: #b91c1c;">
+                  <i class="bi bi-cloud-arrow-up-fill"></i> นำเข้าข้อมูลจากไฟล์ (.xlsx)
+                </div>
+              </div>
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; color: #991b1b; font-size: 13px; margin-bottom: 16px; line-height: 1.5;">
+                <strong>⚠️ คำเตือนความปลอดภัยระดับสูง:</strong><br>
+                การนำเข้าข้อมูลจะนำข้อมูลในไฟล์ .xlsx ไป<strong>เขียนทับฐานข้อมูลเดิมทั้งหมด</strong> กรุณาดาวน์โหลดไฟล์สำรองข้อมูลชุดปัจจุบันไว้ก่อนดำเนินการทุกครั้ง
+              </div>
+
+              <div class="form-group mb-3">
+                <label style="font-weight: 700;">เลือกไฟล์สำรองข้อมูล (.xlsx)</label>
+                <input type="file" id="importXlsxFile" class="form-control" accept=".xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="handleXlsxFileSelect(event)">
+              </div>
+
+              <!-- กล่องแสดงตัวอย่างข้อมูลที่ตรวจพบในไฟล์ -->
+              <div id="importFilePreviewBox" style="display: none; background: var(--surface-subtle); border: 1px dashed var(--border-strong); border-radius: 8px; padding: 12px; margin-bottom: 18px; font-size: 13px;">
+                <div style="font-weight: 700; color: var(--primary); margin-bottom: 4px;" id="importFileNameText">ไฟล์: -</div>
+                <div id="importSheetsSummaryText" style="color: var(--ink-secondary);">ตารางที่ตรวจพบ: -</div>
+              </div>
+
+              <button type="button" class="btn btn-danger" id="btnExecuteRestore" disabled onclick="confirmAndExecuteRestore()" style="width: 100%;">
+                <i class="bi bi-shield-lock-fill"></i> ดำเนินการนำเข้าข้อมูล
+              </button>
+            </div>
+
+          </div>
+        </div>
       </section>
 
       <!-- View: Kiosk Mode (High-Contrast Display) -->
@@ -1666,8 +2952,242 @@
           </div>
         </div>
       </section>
+<!-- View: Usage Report (รายงานการใช้ห้องประชุม) -->
+      <section class="app-view" id="view-report">
+        
+        <!-- Header & Quick Preset Toolbar -->
+        <div class="card" style="margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
+            <div>
+              <h2 style="font-size: 22px; font-weight: 800; color: var(--primary-deep); letter-spacing: -0.015em; margin: 0;">รายงานการใช้ห้องประชุม</h2>
+              <div style="font-size: 13.5px; color: var(--muted); margin-top: 3px;">สรุปการใช้งาน อัตราการใช้ห้อง ผู้ใช้บ่อย</div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadUsageReportData()" title="รีเฟรชข้อมูล">
+                <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+              </button>
+            </div>
+          </div>
 
+          <!-- Date Filter Bar & Presets -->
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: var(--surface-subtle); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="reportStartDate" style="font-size: 13.5px; font-weight: 600; color: var(--ink-secondary); margin: 0;">ตั้งแต่</label>
+              <input type="text" id="reportStartDate" class="form-control" style="min-height: 36px; width: 130px; text-align: center; font-weight: 600; cursor: pointer; background: #fff;" readonly>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="reportEndDate" style="font-size: 13.5px; font-weight: 600; color: var(--ink-secondary); margin: 0;">ถึง</label>
+              <input type="text" id="reportEndDate" class="form-control" style="min-height: 36px; width: 130px; text-align: center; font-weight: 600; cursor: pointer; background: #fff;" readonly>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-sm" onclick="loadUsageReportData()" style="padding: 0 16px; height: 36px;">
+              <i class="bi bi-bar-chart-line-fill"></i> แสดงรายงาน
+            </button>
+
+            <!-- Quick Presets -->
+            <div style="display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline btn-sm report-preset-btn active" onclick="setReportDatePreset('thisMonth', this)">เดือนนี้</button>
+              <button type="button" class="btn btn-outline btn-sm report-preset-btn" onclick="setReportDatePreset('lastMonth', this)">เดือนที่แล้ว</button>
+              <button type="button" class="btn btn-outline btn-sm report-preset-btn" onclick="setReportDatePreset('fiscalYear', this)">ปีงบประมาณ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Summary KPI Cards ตามแบบ -->
+        <div class="kpi-grid" style="margin-bottom: 22px;">
+          <!-- 1. ครั้งที่ใช้ห้อง (อนุมัติ) -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">
+              <i class="bi bi-calendar-check-fill"></i>
+            </div>
+            <div>
+              <div id="rptKpiApproved" class="kpi-value" style="color:var(--ink);">0</div>
+              <div class="kpi-label">ครั้งที่ใช้ห้อง (อนุมัติ)</div>
+            </div>
+          </div>
+
+          <!-- 2. ชั่วโมงรวม -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#f5f3ff; color:#7c3aed;">
+              <i class="bi bi-stopwatch-fill"></i>
+            </div>
+            <div>
+              <div id="rptKpiHours" class="kpi-value" style="color:#7c3aed;">0</div>
+              <div class="kpi-label">ชั่วโมงรวม</div>
+            </div>
+          </div>
+
+          <!-- 3. อัตราการใช้ห้อง -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#f0fdf4; color:#16a34a;">
+              <i class="bi bi-graph-up-arrow"></i>
+            </div>
+            <div>
+              <div id="rptKpiRate" class="kpi-value" style="color:var(--success);">0%</div>
+              <div class="kpi-label">อัตราการใช้ห้อง</div>
+            </div>
+          </div>
+
+          <!-- 4. ยกเลิก/ไม่อนุมัติ -->
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background:#fef2f2; color:#dc2626;">
+              <i class="bi bi-slash-circle-fill"></i>
+            </div>
+            <div>
+              <div id="rptKpiCancelled" class="kpi-value" style="color:var(--danger);">0</div>
+              <div class="kpi-label">ยกเลิก/ไม่อนุมัติ</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- แถวกลาง: 3 คอลัมน์ (การใช้งานแต่ละห้อง vs หน่วยงานที่ใช้ห้อง vs จำนวนครั้งรายเดือน) -->
+        <div style="display: grid; grid-template-columns: 1.1fr 1.1fr 1fr; gap: 20px; margin-bottom: 20px;">
+          
+          <!-- บล็อกที่ 1: การใช้งานแต่ละห้อง (ชม.) -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-door-closed-fill" style="color: #d97706;"></i> การใช้งานแต่ละห้อง (ชม.)
+              </div>
+            </div>
+            <div id="rptRoomUsageBars" style="display: flex; flex-direction: column; gap: 14px; padding: 4px 0;">
+              <div style="color:var(--muted); text-align:center; padding:20px;">กำลังประมวลผล...</div>
+            </div>
+          </div>
+
+          <!-- บล็อกที่ 2: หน่วยงานที่ใช้ห้อง (ชม.) -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-building-fill" style="color: #0284c7;"></i> หน่วยงานที่ใช้ห้อง (ชม.)
+              </div>
+            </div>
+            <div id="rptDeptUsageBars" style="display: flex; flex-direction: column; gap: 14px; padding: 4px 0;">
+              <div style="color:var(--muted); text-align:center; padding:20px;">กำลังประมวลผล...</div>
+            </div>
+          </div>
+
+          <!-- บล็อกที่ 3: จำนวนครั้งรายเดือน -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="bi bi-calendar3" style="color: var(--teal);"></i> จำนวนครั้งรายเดือน
+              </div>
+            </div>
+            <div style="position: relative; height: 220px; width: 100%;">
+              <canvas id="rptChartByMonth"></canvas>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- แถวล่าง: วันในสัปดาห์ที่ใช้บ่อย -->
+        <div class="card" style="max-width: 440px;">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="bi bi-calendar-week" style="color: var(--primary);"></i> วันในสัปดาห์ที่ใช้บ่อย
+            </div>
+          </div>
+          <div style="position: relative; height: 200px; width: 100%;">
+            <canvas id="rptChartByDayOfWeek"></canvas>
+          </div>
+        </div>
+
+      </section>
     </main>
+    <!-- ==========================================================
+         App Footer (ส่วนท้ายของระบบ)
+         ========================================================== -->
+    <footer class="app-footer">
+      <div class="footer-container">
+        
+        <!-- คอลัมน์ที่ 1: ข้อมูลระบบและหน่วยงาน -->
+        <div>
+          <div class="footer-col-title">
+            <img id="footerLogoImg" src="" alt="Logo" style="display: none; width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: #ffffff; padding: 2px; flex-shrink: 0;">
+            <i id="footerLogoIcon" class="bi bi-building-fill-check" style="color: #38bdf8; font-size: 20px;"></i>
+            <span id="footerOrgName">เทศบาลเมืองสมุทรสงคราม</span>
+          </div>
+          <p style="margin-bottom: 10px; color: #cbd5e1; font-size: 13.5px;">
+            <strong>ระบบจองห้องประชุมออนไลน์</strong> (Online Meeting Room Booking System)
+            <span class="footer-version-pill" onclick="showChangelogModal()" title="คลิกเพื่อดูบันทึกการปรับปรุงระบบ (Changelog)">
+              v1.4.1 <i class="bi bi-clock-history"></i>
+            </span>
+          </p>
+          <p style="font-size: 13px; color: #94a3b8; line-height: 1.55; margin-bottom: 12px;">
+            ระบบสารสนเทศเพื่อการบริหารจัดการห้องประชุมและการจัดสรรทรัพยากรภาครัฐ อำนวยความสะดวกแก่บุคลากรในการตรวจสอบห้องว่าง ขอใช้ห้องประชุม และแสดงผลคิวประชุมผ่านหน้าจออัจฉริยะ (Kiosk)
+          </p>
+          <div style="font-size: 12.5px; color: #94a3b8;">
+            <i class="bi bi-code-slash" style="color: #38bdf8;"></i> <strong>พัฒนาโดย:</strong> งานประชาสัมพันธ์ กองยุทธศาสตร์และงบประมาณ เทศบาลเมืองสมุทรสงคราม
+          </div>
+        </div>
+
+        <!-- คอลัมน์ที่ 2: ข้อมูลการติดต่อ (Contact Info) -->
+        <div>
+          <div class="footer-col-title">
+            <i class="bi bi-geo-alt-fill" style="color: #38bdf8;"></i> ข้อมูลการติดต่อ
+          </div>
+          <ul class="footer-contact-list">
+            <li>
+              <i class="bi bi-pin-map"></i>
+              <span>สำนักงานเทศบาลเมืองสมุทรสงคราม ถ.แม่กลอง ต.แม่กลอง อ.เมืองฯ จ.สมุทรสงคราม 75000</span>
+            </li>
+            <li>
+              <i class="bi bi-telephone-fill"></i>
+              <span>โทรศัพท์: <a href="tel:034766416">>034-766-416</a></span>
+            </li>
+            <li>
+              <i class="bi bi-envelope-fill"></i>
+              <span>อีเมลกลาง: <a href="mailto:saraban@smsk-city.go.th">saraban@smsk-city.go.th</a></span>
+            </li>
+            <li>
+              <i class="bi bi-clock"></i>
+              <span>เวลาทำการ: วันจันทร์ - ศุกร์ (08:30 - 16:30 น.)</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- คอลัมน์ที่ 3: ช่องทางออนไลน์ & โซเชียลมีเดีย -->
+        <div>
+          <div class="footer-col-title">
+            <i class="bi bi-share-fill" style="color: #38bdf8;"></i> ช่องทางออนไลน์
+          </div>
+          <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 8px;">
+            ติดตามข่าวสารและบริการดิจิทัลของเทศบาลเมืองสมุทรสงคราม
+          </p>
+          <div class="footer-social-wrap">
+            <a href="https://www.facebook.com/smskcity/" target="_blank" rel="noopener noreferrer" class="footer-social-btn fb" title="Facebook เทศบาลเมืองสมุทรสงคราม">
+              <i class="bi bi-facebook"></i>
+            </a>
+            <a href="https://line.me" target="_blank" rel="noopener noreferrer" class="footer-social-btn line" title="LINE Official Account">
+              <i class="bi bi-line"></i>
+            </a>
+            <a href="https://www.youtube.com/@SamutsongkhramMunicipality" target="_blank" rel="noopener noreferrer" class="footer-social-btn yt" title="YouTube Channel">
+              <i class="bi bi-youtube"></i>
+            </a>
+            <a href="https://www.smsk-city.go.th" target="_blank" rel="noopener noreferrer" class="footer-social-btn web" title="เว็บไซต์หลักเทศบาลเมืองสมุทรสงคราม">
+              <i class="bi bi-globe2"></i>
+            </a>
+          </div>
+          <div style="margin-top: 16px; font-size: 12px; color: #64748b;">
+            <i class="bi bi-shield-lock-fill" style="color: #10b981;"></i> ระบบปลอดภัยตามมาตรฐาน PDPA ภาครัฐ
+          </div>
+        </div>
+
+      </div>
+
+      <!-- แถบล่างสุด: ข้อความสงวนลิขสิทธิ์ -->
+      <div class="footer-bottom-bar">
+        <div>
+          &copy; 2026 เทศบาลเมืองสมุทรสงคราม. สงวนลิขสิทธิ์ทุกประการ. (All Rights Reserved)
+        </div>
+        <div>
+          <span>ขับเคลื่อนด้วยสถาปัตยกรรม Decoupled Headless GAS &bull; โฮสต์บน GitHub Pages</span>
+        </div>
+      </div>
+    </footer>
   </div>
 
   <!-- Modal: Login / Register -->
@@ -1685,7 +3205,12 @@
         <button type="button" class="btn btn-outline btn-sm auth-tab-btn active" id="authTabLogin" onclick="switchAuthTab('login')">เข้าสู่ระบบ</button>
         <button type="button" class="btn btn-outline btn-sm auth-tab-btn" id="authTabRegister" onclick="switchAuthTab('register')">ลงทะเบียนใหม่</button>
       </div>
-
+<div id="loginRememberBox" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; margin-bottom: 14px;">
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-secondary); cursor: pointer; margin: 0; user-select: none;">
+          <input type="checkbox" id="rememberLoginCheck" checked style="width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer;">
+          <span>จดจำการเข้าสู่ระบบบนอุปกรณ์นี้ (30 วัน)</span>
+        </label>
+      </div>
       <div style="margin-bottom: 18px; display: flex; justify-content: center;"><div id="googleSignInBtn"></div></div>
       <div style="text-align: center; color: var(--muted); font-size: 12.5px; margin-bottom: 16px; position: relative;">
         <span style="background: var(--surface); padding: 0 10px; position: relative; z-index: 1;">หรือใช้อีเมลและรหัสผ่าน</span>
@@ -1926,8 +3451,12 @@
   <!-- Flatpickr JS & Locale Th -->
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
-
-  <!-- App Frontend Logic -->
+<!-- Floating PWA Install Pill -->
+  <div id="pwaInstallPill" class="pwa-floating-pill" onclick="triggerPwaInstall()">
+    <i class="bi bi-display" style="font-size: 16px; color: #38bdf8;"></i>
+    <span>ติดตั้งเป็นแอป (ทางลัดบนเดสก์ท็อป)</span>
+    <button type="button" class="pwa-close-btn" onclick="event.stopPropagation(); dismissPwaPill()" title="ปิด"><i class="bi bi-x"></i></button>
+  </div>
   <script src="js/app.js"></script>
 </body>
 </html>
