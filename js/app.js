@@ -1424,22 +1424,21 @@ function fetchAndRenderRoomAvailability(dateVal) {
   var container = document.getElementById('roomAvailCards');
   if (!container) return;
 
- container.innerHTML = '<div style="color:var(--primary); font-weight:600; padding:12px 4px; display:flex; align-items:center; gap:8px;">' +
-    '<span class="pulse-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
-    'กำลังตรวจสอบสถานะห้องประชุมประจำวัน...</div>';
+  container.innerHTML = '<div style="color:var(--muted); padding:10px 0;"><i class="bi bi-arrow-repeat spin"></i> กำลังตรวจสอบสถานะห้อง...</div>';
 
   callGas('getRoomAvailabilityForDate', dateVal)
     .then(function(res) {
       var rooms = res.data.rooms || [];
       var currentSelected = document.getElementById('bkRoomId').value;
-
       var html = '';
+
       rooms.forEach(function(r) {
         var isFree = (r.statusType === 'FREE');
         var dot = isFree ? '🟢' : '🔴';
         var statusCls = isFree ? 'avail-free' : 'avail-busy';
         var selectedCls = (r.RoomID === currentSelected) ? 'selected' : '';
 
+        // จัดรูปแบบข้อความสถานะด้านล่าง
         var statusHtml = '';
         if (isFree) {
           statusHtml = '— ว่างทั้งวัน';
@@ -1448,7 +1447,9 @@ function fetchAndRenderRoomAvailability(dateVal) {
           if (r.bookedSlots && r.bookedSlots.length > 0) {
             statusHtml += '<div style="margin-top:4px; font-size:12.5px; color:#475569;">';
             r.bookedSlots.forEach(function(s) {
-              statusHtml += '<div>• ช่วงเวลา ' + s.startTime + ' - ' + s.endTime + ' น. (' + escapeHtml(s.topic) + ')</div>';
+              // 🟢 แสดงชื่อกอง/สำนัก ต่อท้ายหัวข้อการประชุม
+              var deptText = s.department ? ' - ' + escapeHtml(s.department) : '';
+              statusHtml += '<div>• ช่วงเวลา ' + s.startTime + ' - ' + s.endTime + ' น. (' + escapeHtml(s.topic) + deptText + ')</div>';
             });
             statusHtml += '</div>';
           }
@@ -1457,7 +1458,9 @@ function fetchAndRenderRoomAvailability(dateVal) {
           if (r.bookedSlots && r.bookedSlots.length > 0) {
             statusHtml += '<div style="margin-top:4px; font-size:12.5px; color:#475569;">';
             r.bookedSlots.forEach(function(s) {
-              statusHtml += '<div>🔴 ถูกจอง ' + s.startTime + ' - ' + s.endTime + ' น. (' + escapeHtml(s.topic) + ')</div>';
+              // 🟢 แสดงชื่อกอง/สำนัก ต่อท้ายหัวข้อการประชุม
+              var deptText = s.department ? ' - ' + escapeHtml(s.department) : '';
+              statusHtml += '<div>🔴 ถูกจอง ' + s.startTime + ' - ' + s.endTime + ' น. (' + escapeHtml(s.topic) + deptText + ')</div>';
             });
             statusHtml += '</div>';
           }
@@ -1465,15 +1468,16 @@ function fetchAndRenderRoomAvailability(dateVal) {
 
         html += '<div class="avail-item ' + selectedCls + '" data-room-id="' + escapeHtml(r.RoomID) + '" onclick="selectRoomFromAvail(\'' + escapeHtml(r.RoomID) + '\')">' +
           '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-          '<strong>' + escapeHtml(r.RoomName) + '</strong>' +
-          '<small style="color:var(--muted);">ความจุ ' + r.Capacity + ' คน</small>' +
+            '<strong>' + escapeHtml(r.RoomName) + '</strong>' +
+            '<small style="color:var(--muted);">ความจุ ' + r.Capacity + ' คน</small>' +
           '</div>' +
           '<div class="avail-status ' + statusCls + '" style="margin-top:6px;">' + dot + ' ' + statusHtml + '</div>' +
-          '</div>';
+        '</div>';
       });
+
       container.innerHTML = html;
     })
-    .catch(function(err) {
+       .catch(function(err) {
       container.innerHTML = '<div class="alert alert-danger">ไม่สามารถโหลดสถานะห้องว่างได้: ' + escapeHtml(err.message) + '</div>';
     });
 }
