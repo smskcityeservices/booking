@@ -2015,6 +2015,61 @@
       align-items: center;
       gap: 5px;
     }
+    /* ========================================================================
+     * Distinct Styling for Past Days (การแสดงผลวันในอดีตด้วยสีที่แตกต่าง)
+     * ====================================================================== */
+    
+    /* 1. สีพื้นหลังช่องวันในอดีต (มุมมองรายเดือน DayGrid) */
+    .fc .fc-day-past {
+      background-color: #f8fafc !important;
+    }
+
+    .fc .fc-day-past .fc-daygrid-day-frame {
+      background-color: #f8fafc !important;
+      cursor: not-allowed !important;
+    }
+
+    /* เมื่อชี้เมาส์ที่ช่องว่างวันในอดีต ไม่ให้ไฮไลต์สีฟ้า */
+    .fc .fc-day-past .fc-daygrid-day-frame:hover {
+      background-color: #f1f5f9 !important;
+    }
+
+    /* 2. ตัวเลขวันที่ในอดีต: ปรับเป็นสีเทาหม่น นุ่มนวล ไม่แย่งสายตา */
+    .fc .fc-day-past .fc-daygrid-day-number {
+      color: #94a3b8 !important;
+      font-weight: 500 !important;
+    }
+
+    /* กรณีวันของเดือนอื่นที่อยู่ในอดีต ให้จางลงไปอีกระดับ */
+    .fc .fc-day-other.fc-day-past .fc-daygrid-day-number {
+      color: #cbd5e1 !important;
+      opacity: 0.55 !important;
+    }
+
+    /* 3. การ์ดกิจกรรมในอดีต (Past Event Chips): ลดความเด่นลงเพื่อให้กิจกรรมปัจจุบัน/อนาคตเด่นชัดกว่า */
+    .fc .fc-day-past .fc-modern-chip {
+      opacity: 0.65 !important;
+      filter: grayscale(20%) !important;
+      border-left-width: 2.5px !important;
+      box-shadow: none !important;
+    }
+
+    /* เมื่อนำเมาส์ไปชี้ที่การ์ดในอดีต ให้สว่างชัดขึ้นมา 100% พร้อมเมาส์คลิกเพื่ออ่านรายละเอียด */
+    .fc .fc-day-past .fc-modern-chip:hover {
+      opacity: 1 !important;
+      filter: grayscale(0%) !important;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12) !important;
+      cursor: pointer !important;
+    }
+
+    /* 4. มุมมองสัปดาห์ / วัน (TimeGrid Week / Day View) สำหรับคอลัมน์วันในอดีต */
+    .fc .fc-timegrid-col.fc-day-past {
+      background-color: #f8fafc !important;
+    }
+
+    .fc .fc-timegrid-col.fc-day-past .fc-timegrid-col-frame {
+      background-color: #f8fafc !important;
+    }
   </style>
 </head>
 <body>
@@ -3058,7 +3113,7 @@
           <p style="margin-bottom: 10px; color: #cbd5e1; font-size: 13.5px;">
             <strong>ระบบจองห้องประชุมออนไลน์</strong> (Online Meeting Room Booking System)
             <span class="footer-version-pill" onclick="showChangelogModal()" title="คลิกเพื่อดูบันทึกการปรับปรุงระบบ (Changelog)">
-              v1.4.0 <i class="bi bi-clock-history"></i>
+              v1.4.1 <i class="bi bi-clock-history"></i>
             </span>
           </p>
           <p style="font-size: 13px; color: #94a3b8; line-height: 1.55; margin-bottom: 12px;">
