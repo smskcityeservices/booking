@@ -2980,10 +2980,17 @@ function loadDashboardCalendar_() {
         locale: 'th',
         initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
-        slotMinTime: '06:00:00', // 🟢 สัปดาห์/วัน เริ่ม 06:00 น.
-        slotMaxTime: '18:00:00', // 🟢 สัปดาห์/วัน สิ้นสุด 18:00 น.
+        slotMinTime: '06:00:00',
+        slotMaxTime: '18:00:00',
         scrollTime: '08:00:00',
         noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
+        
+        // 🟢 เพิ่มตรงนี้: บังคับใช้ไอคอนลูกศรจาก Bootstrap Icons แทนไอคอนดั้งเดิม
+        buttonIcons: {
+          prev: 'chevron-left',
+          next: 'chevron-right'
+        },
+        
         headerToolbar: {
           left: 'prev,next today',
           center: 'title',
