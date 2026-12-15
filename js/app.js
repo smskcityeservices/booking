@@ -4635,7 +4635,7 @@ function showChangelogModal() {
   var changelogHtml = [
     '<div style="text-align: left; font-size: 13.5px; max-height: 420px; overflow-y: auto; padding-right: 6px; line-height: 1.65; color: #334155;">',
       
-      // เวอร์ชัน v1.4.0 (ล่าสุด)
+      // เวอร์ชัน v1.4.1 (ล่าสุด)
       '<div style="border-left: 3px solid #0284c7; padding-left: 14px; margin-bottom: 18px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
           '<strong style="font-size: 15px; color: #0f4c81;">v1.4.0</strong>',
@@ -4643,6 +4643,7 @@ function showChangelogModal() {
           '<small style="color: #64748b;">(ธันวาคม 2569)</small>',
         '</div>',
         '<ul style="margin: 0; padding-left: 18px; color: #475569;">',
+          '<li>ปรับปรุงการแสดงผล Dashboard </li>',
           '<li>เพิ่มหน้า รายงานการใช้ห้องประชุม </li>',
           '<li>เพิ่มการแสดงผลหน้า Dashboard "สถานะห้อง"และ"การประชุมที่กำลังจะมาถึง"</li>',
           '<li>เพิ่มการแสดงผลตารางห้องประชุม แบบ ไทม์ไลน์ และสามารถคลิกเลือกช่วงเวลาเพื่อดูรายละเอียดการจองห้อง หรือเลือกช่วงที่ว่างเพื่อไปยังหน้าจองห้องได้</li>',
