@@ -2883,6 +2883,101 @@ function unlinkGoogleClick() {
 /* ==========================================================================
  * Dashboard View (ภาพรวมวันนี้ + Live Room Status + Upcoming Meetings)
  * ======================================================================== */
+/* ==========================================================================
+ * Dashboard Top Calendar Component (ปฏิทินแสดงรายการจองและจองด่วนบน Dashboard)
+ * ======================================================================== */
+var DASH_CALENDAR_INSTANCE = null;
+
+function loadDashboardCalendar_() {
+  var filterEl = document.getElementById('dashCalendarRoomFilter');
+  var roomId = filterEl ? filterEl.value : '';
+  var legendEl = document.getElementById('dashCalendarLegend');
+  var calEl = document.getElementById('dashFullCalendarEl');
+  if (!calEl) return;
+
+  if (legendEl && STATE.rooms) {
+    legendEl.innerHTML = STATE.rooms.map(function(r) {
+      return '<span class="legend-item"><span class="legend-dot" style="background:' + escapeHtml(r.Color || '#0f4c81') + '"></span>' + escapeHtml(r.RoomName) + '</span>';
+    }).join('');
+  }
+
+  callGas('getCalendarBookings', roomId)
+    .then(function(res) {
+      var events = res.data || [];
+
+      if (DASH_CALENDAR_INSTANCE) {
+        DASH_CALENDAR_INSTANCE.destroy();
+        DASH_CALENDAR_INSTANCE = null;
+      }
+
+      DASH_CALENDAR_INSTANCE = new FullCalendar.Calendar(calEl, {
+        locale: 'th',
+        initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
+        height: 'auto',
+        dayMaxEvents: 3,
+        displayEventTime: false,
+        slotMinTime: '06:00:00',
+        slotMaxTime: '18:00:00',
+        scrollTime: '08:00:00',
+        noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
+        buttonIcons: {
+          prev: 'chevron-left',
+          next: 'chevron-right'
+        },
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,listMonth'
+        },
+        buttonText: {
+          today: 'วันนี้',
+          month: 'เดือน',
+          week: 'สัปดาห์',
+          listMonth: 'รายการ',
+          moreText: 'เพิ่มเติม'
+        },
+        events: events,
+        eventContent: renderModernCalendarEventChip_,
+        eventMouseEnter: showCalendarHoverTooltip,
+        eventMouseLeave: hideCalendarHoverTooltip,
+        eventClick: function(info) {
+          if (typeof hideCalendarHoverTooltip === 'function') {
+            hideCalendarHoverTooltip();
+          }
+          var p = info.event.extendedProps;
+          if (p && p.BookingID) {
+            openBookingDetailModal(p.BookingID);
+          }
+        },
+        dateClick: function(info) {
+          var selectedDate = info.dateStr.substring(0, 10);
+          var today = todayIso();
+          if (selectedDate < today) {
+            showToast('ไม่สามารถจองวันในอดีตได้', 'warning');
+            return;
+          }
+          navigateTo('booking');
+          setTimeout(function() {
+            handleDateSelectionChange(selectedDate);
+            var fRoom = document.getElementById('dashCalendarRoomFilter');
+            if (fRoom && fRoom.value) {
+              selectRoomFromAvail(fRoom.value);
+            }
+          }, 160);
+        }
+      });
+
+      DASH_CALENDAR_INSTANCE.render();
+      setTimeout(function() {
+        if (DASH_CALENDAR_INSTANCE) {
+          DASH_CALENDAR_INSTANCE.updateSize();
+        }
+      }, 100);
+    })
+    .catch(function(err) {
+      console.error('loadDashboardCalendar_ error:', err);
+    });
+}
 function loadDashboard() {
   var today = todayIso();
 
