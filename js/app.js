@@ -2411,11 +2411,16 @@ function loadFullCalendarView_() {
         locale: 'th',
         initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
-        // 🟢 กำหนดให้มุมมองสัปดาห์และวันเริ่มต้น 06:00 น. และสิ้นสุด 18:00 น. แทน 00:00 - 23:00 น.
+        dayMaxEvents: 3,
+        displayEventTime: false,
         slotMinTime: '06:00:00',
         slotMaxTime: '18:00:00',
         scrollTime: '08:00:00',
         noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
+        buttonIcons: {
+          prev: 'chevron-left',
+          next: 'chevron-right'
+        },
         headerToolbar: {
           left: 'prev,next today',
           center: 'title',
@@ -2426,11 +2431,11 @@ function loadFullCalendarView_() {
           month: 'เดือน',
           week: 'สัปดาห์',
           day: 'วัน',
-          listMonth: 'รายการ'
+          listMonth: 'รายการ',
+          moreText: 'เพิ่มเติม'
         },
-        views: {
-          listMonth: {
-            eventContent: function(arg) {
+        events: events,
+        eventContent: function(arg) {
               var p = arg.event.extendedProps || {};
               return {
                 html:
@@ -2450,6 +2455,8 @@ function loadFullCalendarView_() {
           }
         },
         events: events,
+          eventMouseEnter: showCalendarHoverTooltip,
+        eventMouseLeave: hideCalendarHoverTooltip,
         eventClick: function(info) {
           var p = info.event.extendedProps;
           if (p && p.BookingID) {
@@ -2954,6 +2961,120 @@ function loadDashboard() {
   loadTodayLiveDashboardSection_();
 }
 /* ==========================================================================
+ * Calendar Event Hover Tooltip Controller
+ * ======================================================================== */
+function showCalendarHoverTooltip(info) {
+  var tip = document.getElementById('calendarHoverTooltip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'calendarHoverTooltip';
+    tip.className = 'cal-hover-tooltip';
+    document.body.appendChild(tip);
+  }
+
+  var ev = info.event;
+  var p = ev.extendedProps || {};
+
+  // ทำความสะอาดหัวข้อการประชุม
+  var rawTopic = p.Topic || ev.title || 'การประชุม';
+  var cleanTopic = rawTopic.replace(/^\d{1,2}:\d{2}\s*(น\.)?\s*(-|–)?\s*(\d{1,2}:\d{2}\s*(น\.)?)?\s*/i, '');
+  cleanTopic = cleanTopic.replace(/\s*\([^)]*\)$/, '');
+
+  var sTime = p.StartTime || '';
+  var eTime = p.EndTime || '';
+  if (!sTime && ev.start) {
+    sTime = ('0' + ev.start.getHours()).slice(-2) + ':' + ('0' + ev.start.getMinutes()).slice(-2);
+  }
+  if (!eTime && ev.end) {
+    eTime = ('0' + ev.end.getHours()).slice(-2) + ':' + ('0' + ev.end.getMinutes()).slice(-2);
+  }
+  var timeText = sTime ? (sTime + (eTime ? ' - ' + eTime + ' น.' : ' น.')) : '-';
+
+  var roomName = p.RoomName || '-';
+  var booker = p.BookerName || '-';
+  var dept = p.Department ? (' (' + p.Department + ')') : '';
+  var status = p.Status || (p.EffectiveStatus || 'อนุมัติ');
+  var bookingId = p.BookingID || ev.id || '-';
+  var participants = p.Participants ? (p.Participants + ' คน') : '';
+  var meetingType = p.MeetingType ? (' (' + p.MeetingType + ')') : '';
+
+  // ดึงวันที่จากอีเวนต์
+  var dateStr = '';
+  if (ev.start) {
+    var y = ev.start.getFullYear();
+    var m = ('0' + (ev.start.getMonth() + 1)).slice(-2);
+    var d = ('0' + ev.start.getDate()).slice(-2);
+    dateStr = formatDisplayDateThai(y + '-' + m + '-' + d);
+  }
+
+  var roomColor = ev.backgroundColor || ev.borderColor || '#0f4c81';
+
+  var html = 
+    '<div class="cal-tip-header">' +
+      '<span class="cal-tip-id"><i class="bi bi-tag-fill"></i> ' + escapeHtml(bookingId) + '</span>' +
+      statusBadge(status) +
+    '</div>' +
+    '<div class="cal-tip-topic">' + escapeHtml(cleanTopic) + '</div>' +
+    '<div class="cal-tip-meta">' +
+      '<div class="cal-tip-row">' +
+        '<span style="width:9px; height:9px; border-radius:50%; background:' + escapeHtml(roomColor) + '; display:inline-block; margin-top:4px; flex-shrink:0;"></span>' +
+        '<strong>' + escapeHtml(roomName) + '</strong>' +
+      '</div>' +
+      '<div class="cal-tip-row">' +
+        '<i class="bi bi-clock"></i>' +
+        '<span>' + (dateStr ? dateStr + ' ' : '') + escapeHtml(timeText) + '</span>' +
+      '</div>' +
+      '<div class="cal-tip-row">' +
+        '<i class="bi bi-person"></i>' +
+        '<span>' + escapeHtml(booker) + escapeHtml(dept) + '</span>' +
+      '</div>' +
+      (participants ? 
+      '<div class="cal-tip-row">' +
+        '<i class="bi bi-people"></i>' +
+        '<span>' + escapeHtml(participants) + escapeHtml(meetingType) + '</span>' +
+      '</div>' : '') +
+    '</div>' +
+    '<div class="cal-tip-footer">' +
+      '<i class="bi bi-cursor-fill"></i> คลิกเพื่อดูรายละเอียดเต็ม &amp; QR Code' +
+    '</div>';
+
+  tip.innerHTML = html;
+
+  // คำนวณพิกัดให้อยู่ใกล้การ์ดโดยไม่หลุดขอบหน้าจอ
+  var rect = info.el.getBoundingClientRect();
+  var tipWidth = 295;
+  var x = rect.left + (rect.width / 2) - (tipWidth / 2);
+  var y = rect.top - 8;
+
+  if (x < 12) x = 12;
+  if (x + tipWidth > window.innerWidth - 12) {
+    x = window.innerWidth - tipWidth - 12;
+  }
+
+  // หากด้านบนชิดขอบจอเกินไป ให้สลับมาแสดงด้านล่าง
+  if (rect.top < 190) {
+    y = rect.bottom + 8;
+    tip.style.transform = 'translateY(0)';
+  } else {
+    y = rect.top - 8;
+    tip.style.transform = 'translateY(-100%)';
+  }
+
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  tip.classList.add('show');
+}
+
+function hideCalendarHoverTooltip() {
+  var tip = document.getElementById('calendarHoverTooltip');
+  if (tip) {
+    tip.classList.remove('show');
+  }
+}
+
+// ซ่อน Tooltip ทันทีเมื่อมีการ Scroll หน้าจอ
+window.addEventListener('scroll', hideCalendarHoverTooltip, { passive: true });
+/* ==========================================================================
  * Dashboard Top Calendar Component (ปฏิทินแสดงรายการจองและจองด่วน)
  * ======================================================================== */
 var DASH_CALENDAR_INSTANCE = null;
@@ -3007,8 +3128,12 @@ function loadDashboardCalendar_() {
           listMonth: 'รายการ'
         },
         events: events,
+        eventContent: renderModernCalendarEventChip_,
         // 1) คลิกที่รายการจองเพื่อเปิดดูรายละเอียด & QR Code
+        eventMouseEnter: showCalendarHoverTooltip,
+        eventMouseLeave: hideCalendarHoverTooltip,
         eventClick: function(info) {
+          hideCalendarHoverTooltip(); // ซ่อน Tooltip เมื่อคลิก
           var p = info.event.extendedProps;
           if (p && p.BookingID) {
             openBookingDetailModal(p.BookingID);
