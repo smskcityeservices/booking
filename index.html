@@ -2016,9 +2016,10 @@
         <span id="kpiPending" style="display:none;"></span>
       </section>
 
-      <!-- View: Booking -->
+     <!-- View: Booking -->
       <section class="app-view" id="view-booking">
-        <div class="card">
+        <!-- 1. ตรวจสอบสถานะห้องว่างอัตโนมัติประจำวัน -->
+        <div class="card mb-4">
           <div class="card-header" style="margin-bottom: 16px;">
             <div class="card-title"><i class="bi bi-calendar-check"></i> 1. ตรวจสอบสถานะห้องว่างอัตโนมัติประจำวัน</div>
             <div style="display: flex; align-items: center; gap: 8px; background: var(--surface-subtle); padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);">
@@ -2031,6 +2032,7 @@
           </div>
         </div>
 
+        <!-- 2. กรอกข้อมูลการจองและกำหนดรูปแบบห้องประชุม -->
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="bi bi-pencil-square"></i> 2. กรอกข้อมูลการจองและกำหนดรูปแบบห้องประชุม</div></div>
           <form id="bookingForm" onsubmit="submitBookingForm(event)">
@@ -2046,18 +2048,46 @@
               <div class="form-group"><label>วันที่ใช้งาน <span class="req-star">*</span></label><input type="text" id="bkDate" class="form-control" onchange="syncDateFromForm()" placeholder="-- เลือกวันที่ --" readonly style="cursor:pointer;" required></div>
             </div>
 
+            <!-- 🟢 ส่วนกำหนดช่วงเวลาการใช้งานฉบับสมบูรณ์ (แก้ปัญหาแสดง ...) -->
             <div class="form-group" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                 <label style="font-weight: 700; color: var(--primary); margin: 0;"><i class="bi bi-clock"></i> กำหนดช่วงเวลาการใช้งาน <span class="req-star">*</span></label>
                 <div id="bookingDurationText" class="tabular" style="font-size: 13px; font-weight: 700; background: #f0fdf4; color: #166534; padding: 3px 12px; border-radius: 999px; border: 1px solid #bbf7d0;">รวม 0 นาที</div>
               </div>
-...
+
+              <!-- ปุ่มลัดช่วงเวลา -->
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+                <button type="button" class="time-preset-btn" onclick="applyTimePreset('08:30', '12:00', this)"><i class="bi bi-sun"></i> เช้า (08:30 - 12:00)</button>
+                <button type="button" class="time-preset-btn" onclick="applyTimePreset('13:00', '16:30', this)"><i class="bi bi-moon"></i> บ่าย (13:00 - 16:30)</button>
+                <button type="button" class="time-preset-btn" onclick="applyTimePreset('08:30', '16:30', this)"><i class="bi bi-calendar-day"></i> เต็มวัน (08:30 - 16:30)</button>
+                <button type="button" class="time-preset-btn" onclick="applyTimeDuration(60, this)"><i class="bi bi-stopwatch"></i> 1 ชม.</button>
+                <button type="button" class="time-preset-btn" onclick="applyTimeDuration(120, this)"><i class="bi bi-stopwatch"></i> 2 ชม.</button>
+              </div>
+
+              <!-- Dropdown เวลาเริ่มต้น และ เวลาสิ้นสุด -->
+              <div class="form-grid" style="margin-bottom: 0;">
+                <div class="form-group">
+                  <label>เวลาเริ่มต้น</label>
+                  <select id="bkStart" class="form-control tabular" onchange="onStartTimeChanged(); triggerAutoCheckAvailability();" required></select>
+                </div>
+                <div class="form-group">
+                  <label>เวลาสิ้นสุด</label>
+                  <select id="bkEnd" class="form-control tabular" onchange="onEndTimeChanged(); triggerAutoCheckAvailability();" required></select>
+                </div>
+              </div>
+            </div>
+
+            <!-- กล่องแจ้งเตือนความพร้อมของห้องแบบ Real-time -->
+            <div id="liveAvailStatusBox" style="margin-top: 14px;"></div>
+
+            <!-- รูปแบบผังโต๊ะเก้าอี้ -->
             <div class="form-group" style="margin-top: 20px;">
               <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;"><i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม <span class="req-star">*</span></label>
               <input type="hidden" id="bkSeatingLayout" value="แบบชั้นเรียน (Classroom)">
               <div class="layout-grid" id="bookingLayoutGrid"></div>
             </div>
 
+            <!-- รายละเอียดการประชุม -->
             <div class="form-grid" style="margin-top: 20px;">
               <div class="form-group"><label>หัวข้อการประชุม / กิจกรรม <span class="req-star">*</span></label><input type="text" id="bkTopic" class="form-control" placeholder="เช่น ประชุมหัวหน้าส่วนราชการ ประจำเดือน" required></div>
               <div class="form-group"><label>จำนวนผู้เข้าร่วม (คน) <span class="req-star">*</span></label><input type="number" id="bkParticipants" class="form-control tabular" min="1" value="10" required></div>
