@@ -4640,7 +4640,7 @@ function showChangelogModal() {
       // เวอร์ชัน v1.4.1 (ล่าสุด)
       '<div style="border-left: 3px solid #0284c7; padding-left: 14px; margin-bottom: 18px;">',
         '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">',
-          '<strong style="font-size: 15px; color: #0f4c81;">v1.4.0</strong>',
+          '<strong style="font-size: 15px; color: #0f4c81;">v1.4.1</strong>',
           '<span style="background: #e0f2fe; color: #0369a1; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700;">ล่าสุด</span>',
           '<small style="color: #64748b;">(ธันวาคม 2569)</small>',
         '</div>',
