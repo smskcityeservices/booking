@@ -1662,6 +1662,12 @@
         width: 100%;
       }
     }
+    /* เครื่องหมายดอกจันสีแดงสำหรับช่องบังคับกรอก */
+    .req-star {
+      color: #dc2626 !important;
+      font-weight: 700;
+      margin-left: 2px;
+    }
   </style>
 </head>
 <body>
@@ -1755,8 +1761,34 @@
     <main class="app-body">
 
       <!-- View: Dashboard (ภาพรวมวันนี้ตามแบบ พร้อมสถิติและกราฟ) -->
+      <!-- View: Dashboard (ภาพรวมวันนี้ตามแบบ พร้อมสถิติและกราฟ) -->
       <section class="app-view active" id="view-dashboard">
-        
+
+        <!-- 🟢 1. ปฏิทินแสดงผลรายการจอง & ตรวจสอบห้องว่างด้านบนสุดของ Dashboard -->
+        <div class="card" style="margin-bottom: 22px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <div>
+              <div class="card-title">
+                <i class="bi bi-calendar3" style="color: var(--primary);"></i> ปฏิทินการใช้ห้องประชุม &amp; ตรวจสอบห้องว่าง
+              </div>
+              <div style="font-size: 13px; color: var(--muted); margin-top: 3px;">
+                <span style="color: var(--primary); font-weight: 600;"><i class="bi bi-info-circle"></i> คลิกที่รายการประชุมเพื่อดูรายละเอียด</span> &bull; 
+                <span style="color: var(--teal); font-weight: 600;"><i class="bi bi-cursor-fill"></i> คลิกที่ช่องวันที่เพื่อทำการจองทันที</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <select id="dashCalendarRoomFilter" class="form-control" style="width: 195px; min-height: 36px; padding: 6px 10px;" onchange="loadDashboardCalendar_()">
+                <option value="">ทุกห้องประชุม</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadDashboardCalendar_()">
+                <i class="bi bi-arrow-clockwise"></i> รีเฟรชปฏิทิน
+              </button>
+            </div>
+          </div>
+          <div id="dashCalendarLegend" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;"></div>
+          <div id="dashFullCalendarEl" style="background: var(--surface); border-radius: 8px;"></div>
+        </div>
+                   
         <!-- ส่วนหัว: ภาพรวมวันนี้ -->
         <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
           <div>
@@ -1943,48 +1975,32 @@
           <div class="card-header"><div class="card-title"><i class="bi bi-pencil-square"></i> 2. กรอกข้อมูลการจองและกำหนดรูปแบบห้องประชุม</div></div>
           <form id="bookingForm" onsubmit="submitBookingForm(event)">
             <div class="form-grid">
-              <div class="form-group"><label>ชื่อผู้จอง *</label><input type="text" id="bkName" class="form-control" required></div>
-              <div class="form-group"><label>หน่วยงาน (กอง/สำนัก) *</label><select id="bkDept" class="form-control" required></select></div>
-              <div class="form-group"><label>เบอร์โทรศัพท์ติดต่อ *</label><input type="tel" id="bkPhone" class="form-control" placeholder="0812345678" required></div>
-              <div class="form-group"><label>อีเมลผู้ใช้งาน *</label><input type="email" id="bkEmail" class="form-control" required></div>
+              <div class="form-group"><label>ชื่อผู้จอง <span class="req-star">*</span></label><input type="text" id="bkName" class="form-control" required></div>
+              <div class="form-group"><label>หน่วยงาน (กอง/สำนัก) <span class="req-star">*</span></label><select id="bkDept" class="form-control" required></select></div>
+              <div class="form-group"><label>เบอร์โทรศัพท์ติดต่อ <span class="req-star">*</span></label><input type="tel" id="bkPhone" class="form-control" placeholder="0812345678" required></div>
+              <div class="form-group"><label>อีเมลผู้ใช้งาน <span class="req-star">*</span></label><input type="email" id="bkEmail" class="form-control" required></div>
             </div>
 
             <div class="form-grid">
-              <div class="form-group"><label>ห้องประชุม *</label><select id="bkRoomId" class="form-control" onchange="syncSelectedRoomCard(); triggerAutoCheckAvailability();" required></select></div>
-              <div class="form-group"><label>วันที่ใช้งาน *</label><input type="text" id="bkDate" class="form-control" onchange="syncDateFromForm()" placeholder="-- เลือกวันที่ --" readonly style="cursor:pointer;" required></div>
+              <div class="form-group"><label>ห้องประชุม <span class="req-star">*</span></label><select id="bkRoomId" class="form-control" onchange="syncSelectedRoomCard(); triggerAutoCheckAvailability();" required></select></div>
+              <div class="form-group"><label>วันที่ใช้งาน <span class="req-star">*</span></label><input type="text" id="bkDate" class="form-control" onchange="syncDateFromForm()" placeholder="-- เลือกวันที่ --" readonly style="cursor:pointer;" required></div>
             </div>
 
             <div class="form-group" style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-                <label style="font-weight: 700; color: var(--primary); margin: 0;"><i class="bi bi-clock"></i> กำหนดช่วงเวลาการใช้งาน *</label>
+                <label style="font-weight: 700; color: var(--primary); margin: 0;"><i class="bi bi-clock"></i> กำหนดช่วงเวลาการใช้งาน <span class="req-star">*</span></label>
                 <div id="bookingDurationText" class="tabular" style="font-size: 13px; font-weight: 700; background: #f0fdf4; color: #166534; padding: 3px 12px; border-radius: 999px; border: 1px solid #bbf7d0;">รวม 0 นาที</div>
               </div>
-
-              <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
-                <button type="button" class="time-preset-btn" onclick="applyTimePreset('08:30', '12:00', this)"><i class="bi bi-sun"></i> เช้า (08:30 - 12:00)</button>
-                <button type="button" class="time-preset-btn" onclick="applyTimePreset('13:00', '16:30', this)"><i class="bi bi-moon"></i> บ่าย (13:00 - 16:30)</button>
-                <button type="button" class="time-preset-btn" onclick="applyTimePreset('08:30', '16:30', this)"><i class="bi bi-calendar-day"></i> เต็มวัน (08:30 - 16:30)</button>
-                <button type="button" class="time-preset-btn" onclick="applyTimeDuration(60, this)"><i class="bi bi-stopwatch"></i> 1 ชม.</button>
-                <button type="button" class="time-preset-btn" onclick="applyTimeDuration(120, this)"><i class="bi bi-stopwatch"></i> 2 ชม.</button>
-              </div>
-
-              <div class="form-grid" style="margin-bottom: 0;">
-                <div class="form-group"><label>เวลาเริ่มต้น</label><select id="bkStart" class="form-control tabular" onchange="onStartTimeChanged(); triggerAutoCheckAvailability();" required></select></div>
-                <div class="form-group"><label>เวลาสิ้นสุด</label><select id="bkEnd" class="form-control tabular" onchange="onEndTimeChanged(); triggerAutoCheckAvailability();" required></select></div>
-              </div>
-            </div>
-
-            <div id="liveAvailStatusBox" style="margin-top: 14px;"></div>
-
+...
             <div class="form-group" style="margin-top: 20px;">
-              <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;"><i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม *</label>
+              <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;"><i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม <span class="req-star">*</span></label>
               <input type="hidden" id="bkSeatingLayout" value="แบบชั้นเรียน (Classroom)">
               <div class="layout-grid" id="bookingLayoutGrid"></div>
             </div>
 
             <div class="form-grid" style="margin-top: 20px;">
-              <div class="form-group"><label>หัวข้อการประชุม / กิจกรรม *</label><input type="text" id="bkTopic" class="form-control" placeholder="เช่น ประชุมหัวหน้าส่วนราชการ ประจำเดือน" required></div>
-              <div class="form-group"><label>จำนวนผู้เข้าร่วม (คน) *</label><input type="number" id="bkParticipants" class="form-control tabular" min="1" value="10" required></div>
+              <div class="form-group"><label>หัวข้อการประชุม / กิจกรรม <span class="req-star">*</span></label><input type="text" id="bkTopic" class="form-control" placeholder="เช่น ประชุมหัวหน้าส่วนราชการ ประจำเดือน" required></div>
+              <div class="form-group"><label>จำนวนผู้เข้าร่วม (คน) <span class="req-star">*</span></label><input type="number" id="bkParticipants" class="form-control tabular" min="1" value="10" required></div>
               <div class="form-group">
                 <label>ลักษณะการประชุม</label>
                 <select id="bkMeetingType" class="form-control" onchange="onMeetingTypeChanged()">
