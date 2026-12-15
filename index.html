@@ -1668,6 +1668,66 @@
       font-weight: 700;
       margin-left: 2px;
     }
+    /* ========================================================================
+     * FullCalendar Buttons & Arrow Icons Fix (Civic Navy Taste-Design)
+     * ====================================================================== */
+    /* จัดการสไตล์ปุ่มของ FullCalendar ทั้งหมด */
+    .fc .fc-button {
+      background: #f1f5f9 !important;
+      border: 1px solid var(--border-strong) !important;
+      color: var(--primary) !important;
+      font-weight: 700 !important;
+      font-size: 13.5px !important;
+      padding: 6px 14px !important;
+      border-radius: var(--radius-sm) !important;
+      box-shadow: none !important;
+      transition: all 0.16s ease !important;
+      text-transform: none !important;
+    }
+
+    .fc .fc-button:hover:not(:disabled) {
+      background: #e2e8f0 !important;
+      color: var(--primary-deep) !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    .fc .fc-button-primary:not(:disabled).fc-button-active,
+    .fc .fc-button-primary:not(:disabled):active {
+      background: var(--primary) !important;
+      border-color: var(--primary) !important;
+      color: #ffffff !important;
+    }
+
+    /* ตกแต่งปุ่มเลื่อน Prev / Next ให้ไอคอนกึ่งกลางพอดี */
+    .fc .fc-prev-button, .fc .fc-next-button {
+      padding: 6px 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    /* Fallback แสดงลูกศร Font/Symbol หากเบราว์เซอร์ไม่แสดงไอคอน */
+    .fc .fc-icon-chevron-left::before {
+      content: "\F284" !important; /* Bootstrap Icon: bi-chevron-left */
+      font-family: "bootstrap-icons" !important;
+      font-size: 13px !important;
+      font-weight: bold !important;
+    }
+
+    .fc .fc-icon-chevron-right::before {
+      content: "\F285" !important; /* Bootstrap Icon: bi-chevron-right */
+      font-family: "bootstrap-icons" !important;
+      font-size: 13px !important;
+      font-weight: bold !important;
+    }
+
+    /* ปรับขนาดหัวข้อเดือน-ปี บนปฏิทิน */
+    .fc .fc-toolbar-title {
+      font-size: 18px !important;
+      font-weight: 800 !important;
+      color: var(--primary-deep) !important;
+      letter-spacing: -0.01em !important;
+    }
   </style>
 </head>
 <body>
