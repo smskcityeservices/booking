@@ -2390,9 +2390,10 @@ function loadFullCalendarView_() {
   var roomId = filterEl ? filterEl.value : '';
   var legendEl = document.getElementById('calendarLegend');
 
+  // แสดง Legend สีประจำห้องประชุม
   if (legendEl && STATE.rooms) {
     legendEl.innerHTML = STATE.rooms.map(function(r) {
-      return '<span class="legend-item"><span class="legend-dot" style="background:' + escapeHtml(r.Color) + '"></span>' + escapeHtml(r.RoomName) + '</span>';
+      return '<span class="legend-item"><span class="legend-dot" style="background:' + escapeHtml(r.Color || '#0f4c81') + '"></span>' + escapeHtml(r.RoomName) + '</span>';
     }).join('');
   }
 
@@ -2411,10 +2412,10 @@ function loadFullCalendarView_() {
         locale: 'th',
         initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
-        dayMaxEvents: 3,
-        displayEventTime: false,
-        slotMinTime: '06:00:00',
-        slotMaxTime: '18:00:00',
+        dayMaxEvents: 3, // ซ่อนรายการที่เกิน 3 แถวให้แสดงปุ่ม "+เพิ่มเติม"
+        displayEventTime: false, // ปิดการแสดงเวลาซ้ำซ้อนของ FullCalendar
+        slotMinTime: '06:00:00', // สัปดาห์/วัน เริ่ม 06:00 น.
+        slotMaxTime: '18:00:00', // สัปดาห์/วัน สิ้นสุด 18:00 น.
         scrollTime: '08:00:00',
         noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
         buttonIcons: {
@@ -2435,6 +2436,7 @@ function loadFullCalendarView_() {
           moreText: 'เพิ่มเติม'
         },
         events: events,
+        // เรนเดอร์การ์ดดีไซน์ใหม่ (แยกมุมมอง List และ Month/Week/Day)
         eventContent: function(arg) {
           if (arg.view.type === 'listMonth') {
             var p = arg.event.extendedProps || {};
@@ -2455,13 +2457,21 @@ function loadFullCalendarView_() {
           }
           return renderModernCalendarEventChip_(arg);
         },
+        // แสดงและซ่อน Tooltip รายละเอียดเมื่อเอาเมาส์ชี้
+        eventMouseEnter: showCalendarHoverTooltip,
+        eventMouseLeave: hideCalendarHoverTooltip,
+        // คลิกการ์ดเพื่อเปิดดูรายละเอียด & QR Code / PDF
         eventClick: function(info) {
+          if (typeof hideCalendarHoverTooltip === 'function') {
+            hideCalendarHoverTooltip();
+          }
           var p = info.event.extendedProps;
           if (p && p.BookingID) {
             openBookingDetailModal(p.BookingID);
           }
         }
       });
+
       STATE.calendarInstance.render();
 
       setTimeout(function() {
@@ -2470,18 +2480,6 @@ function loadFullCalendarView_() {
         }
       }, 120);
     })
-    // 🟢 เพิ่มตรงนี้: แสดงและซ่อน Tooltip เมื่อเมาส์เข้า-ออก
-        eventMouseEnter: showCalendarHoverTooltip,
-        eventMouseLeave: hideCalendarHoverTooltip,
-
-        eventClick: function(info) {
-          hideCalendarHoverTooltip();
-          var p = info.event.extendedProps;
-          if (p && p.BookingID) {
-            openBookingDetailModal(p.BookingID);
-          }
-        }
-      });
     .catch(function(err) {
       showToast(err.message, 'error');
     })
