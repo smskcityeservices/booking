@@ -557,7 +557,7 @@ function populateDropdowns() {
   STATE.rooms.forEach(function(r) {
     filterOpts += '<option value="' + escapeHtml(r.RoomID) + '">' + escapeHtml(r.RoomName) + '</option>';
   });
-  ['searchRoom', 'calendarRoomFilter'].forEach(function(id) {
+  ['searchRoom', 'calendarRoomFilter', 'dashCalendarRoomFilter'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.innerHTML = filterOpts;
   });
@@ -2407,6 +2407,10 @@ function loadFullCalendarView_() {
         locale: 'th',
         initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
+        // 🟢 กำหนดให้มุมมองสัปดาห์และวันเริ่มต้น 06:00 น. และสิ้นสุด 18:00 น. แทน 00:00 - 23:00 น.
+        slotMinTime: '06:00:00',
+        slotMaxTime: '18:00:00',
+        scrollTime: '08:00:00',
         noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
         headerToolbar: {
           left: 'prev,next today',
@@ -2871,6 +2875,9 @@ function loadDashboard() {
       : formatDisplayDateThai(today);
   }
 
+  // 🟢 โหลดปฏิทินการใช้ห้องประชุม & ตรวจสอบห้องว่างด้านบนสุดของ Dashboard
+  loadDashboardCalendar_();
+
   // 2. ดึงข้อมูล Dashboard ปกติ (KPI สะสม & Charts)
   callGas('getDashboardData', STATE.token)
     .then(function(res) {
@@ -2942,7 +2949,88 @@ function loadDashboard() {
   // 3. ดึงสถานะสดของห้องวันนี้ (Kiosk Status) เพื่ออัปเดต 2 การ์ดสดใหม่
   loadTodayLiveDashboardSection_();
 }
+/* ==========================================================================
+ * Dashboard Top Calendar Component (ปฏิทินแสดงรายการจองและจองด่วน)
+ * ======================================================================== */
+var DASH_CALENDAR_INSTANCE = null;
 
+function loadDashboardCalendar_() {
+  var filterEl = document.getElementById('dashCalendarRoomFilter');
+  var roomId = filterEl ? filterEl.value : '';
+  var legendEl = document.getElementById('dashCalendarLegend');
+  var calEl = document.getElementById('dashFullCalendarEl');
+  if (!calEl) return;
+
+  if (legendEl && STATE.rooms) {
+    legendEl.innerHTML = STATE.rooms.map(function(r) {
+      return '<span class="legend-item"><span class="legend-dot" style="background:' + escapeHtml(r.Color || '#0f4c81') + '"></span>' + escapeHtml(r.RoomName) + '</span>';
+    }).join('');
+  }
+
+  callGas('getCalendarBookings', roomId)
+    .then(function(res) {
+      var events = res.data || [];
+
+      if (DASH_CALENDAR_INSTANCE) {
+        DASH_CALENDAR_INSTANCE.destroy();
+        DASH_CALENDAR_INSTANCE = null;
+      }
+
+      DASH_CALENDAR_INSTANCE = new FullCalendar.Calendar(calEl, {
+        locale: 'th',
+        initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
+        height: 'auto',
+        slotMinTime: '06:00:00', // 🟢 สัปดาห์/วัน เริ่ม 06:00 น.
+        slotMaxTime: '18:00:00', // 🟢 สัปดาห์/วัน สิ้นสุด 18:00 น.
+        scrollTime: '08:00:00',
+        noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,listMonth'
+        },
+        buttonText: {
+          today: 'วันนี้',
+          month: 'เดือน',
+          week: 'สัปดาห์',
+          listMonth: 'รายการ'
+        },
+        events: events,
+        // 1) คลิกที่รายการจองเพื่อเปิดดูรายละเอียด & QR Code
+        eventClick: function(info) {
+          var p = info.event.extendedProps;
+          if (p && p.BookingID) {
+            openBookingDetailModal(p.BookingID);
+          }
+        },
+        // 2) คลิกที่ช่องวันที่เพื่อไปหน้าจองห้องทันทีพร้อมเลือกวันที่นั้นให้
+        dateClick: function(info) {
+          var selectedDate = info.dateStr.substring(0, 10);
+          var today = todayIso();
+          if (selectedDate < today) {
+            showToast('ไม่สามารถจองวันในอดีตได้', 'warning');
+            return;
+          }
+          navigateTo('booking');
+          setTimeout(function() {
+            handleDateSelectionChange(selectedDate);
+            var fRoom = document.getElementById('dashCalendarRoomFilter');
+            if (fRoom && fRoom.value) {
+              selectRoomFromAvail(fRoom.value);
+            }
+          }, 160);
+        }
+      });
+
+      DASH_CALENDAR_INSTANCE.render();
+      setTimeout(function() {
+        if (DASH_CALENDAR_INSTANCE) DASH_CALENDAR_INSTANCE.updateSize();
+      }, 100);
+    })
+    .catch(function(err) {
+      console.error('loadDashboardCalendar_ error:', err);
+    });
+}
 function loadTodayLiveDashboardSection_() {
   callGas('getKioskRoomStatus')
     .then(function(res) {
