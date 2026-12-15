@@ -405,7 +405,43 @@ function ensureTimeOptionExists(selectEl, timeVal) {
   opt.textContent = timeVal + ' น.';
   selectEl.appendChild(opt);
 }
+function renderModernCalendarEventChip_(arg) {
+  var p = arg.event.extendedProps || {};
+  
+  // 1. ดึงและทำความสะอาดหัวข้อ (ตัดตัวเลขเวลาที่อาจติดมาข้างหน้าออก)
+  var rawTopic = p.Topic || arg.event.title || 'ประชุม';
+  var cleanTopic = rawTopic.replace(/^\d{1,2}:\d{2}\s*(น\.)?\s*(-|–)?\s*(\d{1,2}:\d{2}\s*(น\.)?)?\s*/i, '');
+  cleanTopic = cleanTopic.replace(/\s*\([^)]*\)$/, ''); // ตัดชื่อห้องข้างหลังออกถ้ามี
 
+  // 2. ดึงเวลาเริ่ม-สิ้นสุด
+  var sTime = p.StartTime || '';
+  var eTime = p.EndTime || '';
+  if (!sTime && arg.event.start) {
+    sTime = ('0' + arg.event.start.getHours()).slice(-2) + ':' + ('0' + arg.event.start.getMinutes()).slice(-2);
+  }
+  if (!eTime && arg.event.end) {
+    eTime = ('0' + arg.event.end.getHours()).slice(-2) + ':' + ('0' + arg.event.end.getMinutes()).slice(-2);
+  }
+  var timeStr = sTime + (eTime ? '-' + eTime : '');
+
+  var roomName = p.RoomName || '';
+  var isPending = (p.Status === 'รออนุมัติ');
+
+  // 3. กำหนดสีตามห้องประชุม (หรือสี Event)
+  var roomColor = arg.event.backgroundColor || arg.event.borderColor || '#0f4c81';
+  var bgTint = hexToRgba_(roomColor, isPending ? 0.12 : 0.18);
+
+  return {
+    html:
+      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="background-color: ' + bgTint + '; border-left-color: ' + escapeHtml(roomColor) + ';">' +
+        '<div class="fc-chip-header">' +
+          (timeStr ? '<span class="fc-chip-time">' + escapeHtml(timeStr) + '</span>' : '') +
+          (roomName ? '<span class="fc-chip-room" title="' + escapeHtml(roomName) + '">' + escapeHtml(roomName) + '</span>' : '') +
+        '</div>' +
+        '<div class="fc-chip-topic" title="' + escapeHtml(cleanTopic) + '">' + escapeHtml(cleanTopic) + '</div>' +
+      '</div>'
+  };
+}
 /* ==========================================================================
  * Bootstrap, Dropdowns & Navigation
  * ======================================================================== */
@@ -2411,8 +2447,8 @@ function loadFullCalendarView_() {
         locale: 'th',
         initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
-        dayMaxEvents: 3,
-        displayEventTime: false,
+        dayMaxEvents: 3, // 🟢 ซ่อนรายการที่เกิน 3 แถว
+        displayEventTime: false, // 🟢 ปิดการแสดงเวลาซ้ำซ้อน
         slotMinTime: '06:00:00',
         slotMaxTime: '18:00:00',
         scrollTime: '08:00:00',
@@ -2435,28 +2471,27 @@ function loadFullCalendarView_() {
           moreText: 'เพิ่มเติม'
         },
         events: events,
+        // 🟢 เรนเดอร์การ์ดดีไซน์ใหม่ใน Month View
         eventContent: function(arg) {
-              var p = arg.event.extendedProps || {};
-              return {
-                html:
-                  '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; width:100%;">' +
-                    '<div>' +
-                      '<div style="font-weight:700; color:#0f4c81; font-size:14px;">' + escapeHtml(arg.event.title) + '</div>' +
-                      '<div style="font-size:12.5px; color:#64748b; margin-top:2px;">' +
-                        '<i class="bi bi-person"></i> ' + escapeHtml(p.BookerName || '-') +
-                        (p.Department ? ' (' + escapeHtml(p.Department) + ')' : '') +
-                        ' &bull; <i class="bi bi-people"></i> ' + escapeHtml(p.Participants || 0) + ' คน' +
-                      '</div>' +
+          if (arg.view.type === 'listMonth') {
+            var p = arg.event.extendedProps || {};
+            return {
+              html:
+                '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; width:100%;">' +
+                  '<div>' +
+                    '<div style="font-weight:700; color:#0f4c81; font-size:14px;">' + escapeHtml(arg.event.title) + '</div>' +
+                    '<div style="font-size:12.5px; color:#64748b; margin-top:2px;">' +
+                      '<i class="bi bi-person"></i> ' + escapeHtml(p.BookerName || '-') +
+                      (p.Department ? ' (' + escapeHtml(p.Department) + ')' : '') +
+                      ' &bull; <i class="bi bi-people"></i> ' + escapeHtml(p.Participants || 0) + ' คน' +
                     '</div>' +
-                    '<div>' + statusBadge(p.Status || '') + '</div>' +
-                  '</div>'
-              };
-            }
+                  '</div>' +
+                  '<div>' + statusBadge(p.Status || '') + '</div>' +
+                '</div>'
+            };
           }
+          return renderModernCalendarEventChip_(arg);
         },
-        events: events,
-          eventMouseEnter: showCalendarHoverTooltip,
-        eventMouseLeave: hideCalendarHoverTooltip,
         eventClick: function(info) {
           var p = info.event.extendedProps;
           if (p && p.BookingID) {
@@ -3105,17 +3140,16 @@ function loadDashboardCalendar_() {
         locale: 'th',
         initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
+        dayMaxEvents: 3, // 🟢 ซ่อนรายการที่เกิน 3 ให้แสดงเป็นปุ่ม "+เพิ่มเติม" เป็นระเบียบ
+        displayEventTime: false, // 🟢 ปิดการแสดงเวลาซ้ำซ้อนของ FullCalendar
         slotMinTime: '06:00:00',
         slotMaxTime: '18:00:00',
         scrollTime: '08:00:00',
         noEventsText: 'ไม่มีรายการจองห้องประชุมในช่วงเวลานี้',
-        
-        // 🟢 เพิ่มตรงนี้: บังคับใช้ไอคอนลูกศรจาก Bootstrap Icons แทนไอคอนดั้งเดิม
         buttonIcons: {
           prev: 'chevron-left',
           next: 'chevron-right'
         },
-        
         headerToolbar: {
           left: 'prev,next today',
           center: 'title',
@@ -3125,21 +3159,18 @@ function loadDashboardCalendar_() {
           today: 'วันนี้',
           month: 'เดือน',
           week: 'สัปดาห์',
-          listMonth: 'รายการ'
+          listMonth: 'รายการ',
+          moreText: 'เพิ่มเติม'
         },
         events: events,
+        // 🟢 เรนเดอร์การ์ดดีไซน์ใหม่
         eventContent: renderModernCalendarEventChip_,
-        // 1) คลิกที่รายการจองเพื่อเปิดดูรายละเอียด & QR Code
-        eventMouseEnter: showCalendarHoverTooltip,
-        eventMouseLeave: hideCalendarHoverTooltip,
         eventClick: function(info) {
-          hideCalendarHoverTooltip(); // ซ่อน Tooltip เมื่อคลิก
           var p = info.event.extendedProps;
           if (p && p.BookingID) {
             openBookingDetailModal(p.BookingID);
           }
         },
-        // 2) คลิกที่ช่องวันที่เพื่อไปหน้าจองห้องทันทีพร้อมเลือกวันที่นั้นให้
         dateClick: function(info) {
           var selectedDate = info.dateStr.substring(0, 10);
           var today = todayIso();
