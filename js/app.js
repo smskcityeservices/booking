@@ -1572,21 +1572,30 @@ function renderBookingLayoutCards() {
 function populateMeetingTypeDropdown() {
   var sel = document.getElementById('bkMeetingType');
   if (!sel) return;
+
   var curVal = sel.value;
   var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
-  var html = '';
+
+  // 🟢 เพิ่มตัวเลือก "-" เป็นแถวแรกเสมอ
+  var html = '<option value="-">-</option>';
   list.forEach(function(mt) {
     html += '<option value="' + escapeHtml(mt.value) + '">' + escapeHtml(mt.label || mt.value) + '</option>';
   });
   sel.innerHTML = html;
-  if (curVal && list.some(function(x) { return x.value === curVal; })) {
+
+  // หากมีค่าเดิมที่เลือกไว้และไม่ใช่ค่าว่าง ให้คงค่าเดิมไว้ ถ้าไม่มีให้ตั้งเป็น "-"
+  if (curVal && curVal !== '-' && list.some(function(x) { return x.value === curVal; })) {
     sel.value = curVal;
+  } else {
+    sel.value = '-';
   }
 }
-
 function onMeetingTypeChanged() {
   var typeSelect = document.getElementById('bkMeetingType');
   if (!typeSelect || !STATE.layouts || STATE.layouts.length === 0) return;
+
+  // 🟢 หากเป็น "-" ให้ข้ามการแนะนำผังโต๊ะ
+  if (typeSelect.value === '-' || !typeSelect.value) return;
 
   var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
   var matchedType = list.find(function(x) { return x.value === typeSelect.value; });
@@ -1599,7 +1608,6 @@ function onMeetingTypeChanged() {
     targetLayoutId = fallbackMap[typeSelect.value] || '';
   }
 
-  // หากตั้งค่าเป็น "ไม่แนะนำอัตโนมัติ" (ค่าว่าง) ให้ข้าม
   if (!targetLayoutId) return;
 
   var layout = STATE.layouts.find(function(x) { return x.id === targetLayoutId || x.name === targetLayoutId; });
@@ -1778,6 +1786,9 @@ function executeBookingSubmit(payload) {
       }
 
       document.getElementById('bookingForm').reset();
+      if (document.getElementById('bkMeetingType')) {
+        document.getElementById('bkMeetingType').value = '-';
+      }
 
       var bkInput = document.getElementById('bkDate');
       var availInput = document.getElementById('availCheckDate');
