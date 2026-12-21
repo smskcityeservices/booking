@@ -1763,79 +1763,55 @@
     .fc-day-sat .fc-col-header-cell-cushion { color: #7dd3fc !important; }
 
     /* ช่องตารางวัน */
-    .fc .fc-daygrid-day-frame {
+     .fc .fc-daygrid-day-frame {
       min-height: 120px !important;
       padding: 6px !important;
       background-color: #ffffff;
+      position: relative !important;
       transition: background-color 0.15s ease;
     }
 
-    .fc .fc-daygrid-day:hover {
-      background-color: #f8fafc !important;
-    }
-
-    /* วันนี้ (Today) */
-    .fc-day-today {
-      background-color: #fef3c7 !important;
-    }
-    .fc-day-today .fc-daygrid-day-frame {
-      border: 2px dashed #d97706 !important;
-    }
-
-    /* ตัวเลขวันที่หลัก (ตัวใหญ่หนา) */
     .fc .fc-daygrid-day-top {
       flex-direction: row !important;
-      justify-content: space-between !important;
+      justify-content: flex-start !important;
       align-items: flex-start !important;
       padding: 2px 4px !important;
     }
 
     .fc .fc-daygrid-day-number {
-      font-size: 18px !important;
+      font-size: 17px !important;
       font-weight: 800 !important;
       color: #0f172a !important;
       font-variant-numeric: tabular-nums !important;
       text-decoration: none !important;
+      z-index: 2;
     }
 
-    /* วันอาทิตย์และวันหยุดตัวเลขสีแดง */
-    .fc-day-sun .fc-daygrid-day-number,
-    .fc-day-sun .fc-lunar-tag {
-      color: #dc2626 !important;
-    }
-
-    .fc-day-sat .fc-daygrid-day-number {
-      color: #0284c7 !important;
-    }
-
-    /* ป้ายบอกข้างขึ้น-ข้างแรม / วันสำคัญใต้ตัวเลข */
     .fc-lunar-info-box {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: #64748b;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      line-height: 1.2;
+      line-height: 1.25;
     }
 
     .fc-lunar-tag {
       background: #f1f5f9;
       padding: 1px 5px;
       border-radius: 4px;
-      font-size: 10.5px;
+      font-size: 10px;
       color: #475569;
       font-weight: 700;
     }
 
     .fc-holiday-tag {
       color: #dc2626;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
+      display: block;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 75px;
+      max-width: 85px;
     }
 
     /* การ์ดกิจกรรมในปฏิทิน (Event Chips) สไตล์ปฏิทินจีน */
