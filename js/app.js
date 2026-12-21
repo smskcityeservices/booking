@@ -3207,7 +3207,7 @@ function getLocalIsoDate_(dateObj) {
 function getChineseLunarParts_(dateObj) {
   try {
     var fmt = new Intl.DateTimeFormat('en-u-ca-chinese', {
-      relatedYear: 'numeric',
+      year: 'numeric',
       month: 'numeric',
       day: 'numeric'
     });
