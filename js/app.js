@@ -3107,6 +3107,276 @@ function hideCalendarHoverTooltip() {
 
 // ซ่อน Tooltip ทันทีเมื่อมีการ Scroll หน้าจอ
 window.addEventListener('scroll', hideCalendarHoverTooltip, { passive: true });
+
+/* ==========================================================================
+ * Traditional Thai-Chinese Wall Calendar Style & Lunar Helpers
+ * ======================================================================== */
+var CALENDAR_STYLE = localStorage.getItem('MRB_CALENDAR_STYLE') || 'modern'; // 'modern' | 'thai-chinese'
+
+var TC_CN_DAYS = [
+  '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+  '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+  '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+];
+var TC_CN_MONTHS = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+var TC_ZODIAC_TH = ['ชวด', 'ฉลู', 'ขาล', 'เถาะ', 'มะโรง', 'มะเส็ง', 'มะเมีย', 'มะแม', 'วอก', 'ระกา', 'จอ', 'กุน'];
+var TC_ZODIAC_CN = ['鼠', '牛', '虎', '兔', '龍', '蛇', '馬', '羊', '猴', '雞', '狗', '豬'];
+var TC_DOW_MAP = [
+  { th: 'อาทิตย์', cn: '日' },
+  { th: 'จันทร์', cn: '一' },
+  { th: 'อังคาร', cn: '二' },
+  { th: 'พุธ', cn: '三' },
+  { th: 'พฤหัสบดี', cn: '四' },
+  { th: 'ศุกร์', cn: '五' },
+  { th: 'เสาร์', cn: '六' }
+];
+
+// ตารางเดือนจันทรคติไทยทางการ พ.ศ. 2569 (อธิกมาส) – 2570 (ปกติมาส)
+var THAI_LUNAR_MONTH_STARTS = [
+  { start: '2025-12-20', days: 30, label: 'เดือน ๒' },
+  { start: '2026-01-19', days: 29, label: 'เดือน ๓' },
+  { start: '2026-02-17', days: 30, label: 'เดือน ๔' },
+  { start: '2026-03-19', days: 29, label: 'เดือน ๕' },
+  { start: '2026-04-17', days: 30, label: 'เดือน ๖' },
+  { start: '2026-05-17', days: 29, label: 'เดือน ๗' },
+  { start: '2026-06-15', days: 30, label: 'เดือน ๘' },
+  { start: '2026-07-15', days: 30, label: 'เดือน ๘ หลัง' },
+  { start: '2026-08-14', days: 29, label: 'เดือน ๙' },
+  { start: '2026-09-12', days: 30, label: 'เดือน ๑๐' },
+  { start: '2026-10-12', days: 29, label: 'เดือน ๑๑' },
+  { start: '2026-11-10', days: 30, label: 'เดือน ๑๒' },
+  { start: '2026-12-10', days: 29, label: 'เดือนอ้าย' },
+  { start: '2027-01-08', days: 30, label: 'เดือน ๒' },
+  { start: '2027-02-07', days: 29, label: 'เดือน ๓' },
+  { start: '2027-03-08', days: 30, label: 'เดือน ๔' },
+  { start: '2027-04-07', days: 29, label: 'เดือน ๕' },
+  { start: '2027-05-06', days: 30, label: 'เดือน ๖' },
+  { start: '2027-06-05', days: 29, label: 'เดือน ๗' },
+  { start: '2027-07-04', days: 30, label: 'เดือน ๘' },
+  { start: '2027-08-03', days: 29, label: 'เดือน ๙' },
+  { start: '2027-09-01', days: 30, label: 'เดือน ๑๐' },
+  { start: '2027-10-01', days: 29, label: 'เดือน ๑๑' },
+  { start: '2027-10-30', days: 30, label: 'เดือน ๑๒' }
+];
+
+// วันหยุดราชการไทยประจำปี (MM-DD)
+var THAI_FIXED_HOLIDAYS = {
+  '01-01': 'วันขึ้นปีใหม่',
+  '04-06': 'วันจักรี',
+  '04-13': 'วันสงกรานต์',
+  '04-14': 'วันสงกรานต์',
+  '04-15': 'วันสงกรานต์',
+  '05-01': 'วันแรงงานแห่งชาติ',
+  '05-04': 'วันฉัตรมงคล',
+  '06-03': 'วันเฉลิมฯ พระราชินี',
+  '07-28': 'วันเฉลิมฯ ร.10',
+  '08-12': 'วันแม่แห่งชาติ',
+  '10-13': 'วันนวมินทรมหาราช',
+  '10-23': 'วันปิยมหาราช',
+  '12-05': 'วันพ่อแห่งชาติ',
+  '12-10': 'วันรัฐธรรมนูญ',
+  '12-31': 'วันสิ้นปี'
+};
+
+// วันหยุดเฉพาะปี พ.ศ. 2569 – 2570 (YYYY-MM-DD)
+var THAI_SPECIAL_HOLIDAYS = {
+  '2026-01-02': { name: 'วันหยุดพิเศษ', isHoliday: true },
+  '2026-03-03': { name: 'วันมาฆบูชา', isHoliday: true },
+  '2026-05-13': { name: 'วันพืชมงคล', isHoliday: true },
+  '2026-05-31': { name: 'วันวิสาขบูชา', isHoliday: true },
+  '2026-06-01': { name: 'ชดเชยวันวิสาขบูชา', isHoliday: true },
+  '2026-07-29': { name: 'วันอาสาฬหบูชา', isHoliday: true },
+  '2026-07-30': { name: 'วันเข้าพรรษา', isHoliday: true },
+  '2026-12-07': { name: 'ชดเชยวันพ่อแห่งชาติ', isHoliday: true },
+  '2026-12-16': { name: 'วันหยุดพิเศษฯ', isHoliday: true },
+  '2026-12-22': { name: 'ตังโจ่ย', isHoliday: false },
+  '2027-02-21': { name: 'วันมาฆบูชา', isHoliday: true },
+  '2027-02-22': { name: 'ชดเชยมาฆบูชา', isHoliday: true },
+  '2027-05-20': { name: 'วันวิสาขบูชา', isHoliday: true }
+};
+
+function toThaiDigits_(num) {
+  var map = ['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙'];
+  return String(num).replace(/\d/g, function(d) { return map[parseInt(d, 10)]; });
+}
+
+function getLocalIsoDate_(dateObj) {
+  return dateObj.getFullYear() + '-' + ('0' + (dateObj.getMonth() + 1)).slice(-2) + '-' + ('0' + dateObj.getDate()).slice(-2);
+}
+
+function getChineseLunarParts_(dateObj) {
+  try {
+    var fmt = new Intl.DateTimeFormat('en-u-ca-chinese', {
+      relatedYear: 'numeric',
+      month: 'numeric',
+      day: 'numeric'
+    });
+    var parts = fmt.formatToParts(dateObj);
+    var res = { dayText: '', monthText: '', zodiacTh: '', zodiacCn: '' };
+    var relYear = dateObj.getFullYear();
+
+    parts.forEach(function(pt) {
+      if (pt.type === 'day') {
+        var dIdx = parseInt(pt.value, 10) - 1;
+        res.dayText = TC_CN_DAYS[dIdx] || '';
+      } else if (pt.type === 'month') {
+        var rawM = String(pt.value);
+        var isLeap = rawM.indexOf('bis') !== -1;
+        var mNum = parseInt(rawM, 10);
+        if (mNum >= 1 && mNum <= 12) {
+          res.monthText = (isLeap ? '閏' : '') + TC_CN_MONTHS[mNum - 1];
+        }
+      } else if (pt.type === 'relatedYear') {
+        relYear = parseInt(pt.value, 10) || relYear;
+      }
+    });
+
+    var zIdx = ((relYear - 4) % 12 + 12) % 12;
+    res.zodiacTh = TC_ZODIAC_TH[zIdx] || '';
+    res.zodiacCn = TC_ZODIAC_CN[zIdx] || '';
+    return res;
+  } catch (e) {
+    return { dayText: '', monthText: '', zodiacTh: '', zodiacCn: '' };
+  }
+}
+
+function getThaiLunarInfo_(dateObj) {
+  var iso = getLocalIsoDate_(dateObj);
+  var utcMs = Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+
+  for (var i = 0; i < THAI_LUNAR_MONTH_STARTS.length; i++) {
+    var m = THAI_LUNAR_MONTH_STARTS[i];
+    var sp = m.start.split('-');
+    var sMs = Date.UTC(parseInt(sp[0], 10), parseInt(sp[1], 10) - 1, parseInt(sp[2], 10));
+    var diffDays = Math.round((utcMs - sMs) / 86400000);
+    if (diffDays >= 0 && diffDays < m.days) {
+      var isWaxing = diffDays < 15;
+      var phaseDay = isWaxing ? (diffDays + 1) : (diffDays - 14);
+      var isWanPhra = (isWaxing && (phaseDay === 8 || phaseDay === 15)) ||
+                      (!isWaxing && (phaseDay === 8 || phaseDay === (m.days - 15)));
+      return {
+        text: (isWaxing ? 'ขึ้น ' : 'แรม ') + toThaiDigits_(phaseDay) + ' ค่ำ',
+        isWanPhra: isWanPhra
+      };
+    }
+  }
+
+  // Fallback สำหรับปีนอกช่วงตาราง (อ้างอิงจาก 2026-12-10)
+  var anchorMs = Date.UTC(2026, 11, 10);
+  var delta = Math.round((utcMs - anchorMs) / 86400000);
+  var synodic = 29.530588853;
+  var pos = ((delta % synodic) + synodic) % synodic;
+  var dayInMonth = Math.floor(pos) + 1;
+  var waxing = dayInMonth <= 15;
+  var pDay = waxing ? dayInMonth : (dayInMonth - 15);
+  var wanPhra = (pDay === 8 || pDay === 15 || (!waxing && pDay === 14));
+  return {
+    text: (waxing ? 'ขึ้น ' : 'แรม ') + toThaiDigits_(pDay) + ' ค่ำ',
+    isWanPhra: wanPhra
+  };
+}
+
+function getThaiHolidayInfo_(dateObj) {
+  var iso = getLocalIsoDate_(dateObj);
+  if (THAI_SPECIAL_HOLIDAYS[iso]) return THAI_SPECIAL_HOLIDAYS[iso];
+  var mmdd = iso.substring(5);
+  if (THAI_FIXED_HOLIDAYS[mmdd]) return { name: THAI_FIXED_HOLIDAYS[mmdd], isHoliday: true };
+  return null;
+}
+
+function syncCalendarStyleUI_() {
+  var isTC = (CALENDAR_STYLE === 'thai-chinese');
+  ['dashFullCalendarEl', 'fullCalendarEl'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle('cal-style-thai-chinese', isTC);
+  });
+  document.querySelectorAll('.cal-style-btn').forEach(function(btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-cal-style') === CALENDAR_STYLE);
+  });
+}
+
+function setCalendarStyle(style) {
+  CALENDAR_STYLE = (style === 'thai-chinese') ? 'thai-chinese' : 'modern';
+  localStorage.setItem('MRB_CALENDAR_STYLE', CALENDAR_STYLE);
+  syncCalendarStyleUI_();
+
+  if (document.getElementById('view-dashboard') && document.getElementById('view-dashboard').classList.contains('active')) {
+    if (typeof loadDashboardCalendar_ === 'function') loadDashboardCalendar_();
+  }
+  if (document.getElementById('view-calendar') && document.getElementById('view-calendar').classList.contains('active')) {
+    if (typeof loadFullCalendarView_ === 'function') loadFullCalendarView_();
+  }
+}
+
+function getThaiChineseHeaderContent_(arg) {
+  if (CALENDAR_STYLE !== 'thai-chinese') return true;
+  var d = TC_DOW_MAP[arg.date.getDay()];
+  return {
+    html: '<span class="tc-dow-head">' + escapeHtml(d.th) + '<span class="tc-dow-cn">' + escapeHtml(d.cn) + '</span></span>'
+  };
+}
+
+function getThaiChineseDayCellClass_(arg) {
+  if (CALENDAR_STYLE !== 'thai-chinese') return [];
+  var hol = getThaiHolidayInfo_(arg.date);
+  return (hol && hol.isHoliday) ? ['tc-holiday'] : [];
+}
+
+function getThaiChineseDayCellContent_(arg) {
+  if (CALENDAR_STYLE !== 'thai-chinese') return arg.dayNumberText;
+
+  var dateObj = arg.date;
+  var dayNum = dateObj.getDate();
+  var cn = getChineseLunarParts_(dateObj);
+  var thLunar = getThaiLunarInfo_(dateObj);
+  var hol = getThaiHolidayInfo_(dateObj);
+  var isToday = (getLocalIsoDate_(dateObj) === todayIso());
+
+  var subHtml = '';
+  if (hol && hol.name) {
+    subHtml = '<div class="tc-sub-line' + (hol.isHoliday ? ' is-holiday' : '') + '" title="' + escapeHtml(hol.name) + '">' + escapeHtml(hol.name) + '</div>';
+  } else if (thLunar.isWanPhra) {
+    subHtml = '<div class="tc-sub-line is-wanphra">🪷 ' + escapeHtml(thLunar.text) + '</div>';
+  } else {
+    subHtml = '<div class="tc-sub-line">' + escapeHtml(thLunar.text) + '</div>';
+  }
+
+  return {
+    html:
+      '<div class="tc-cell-head">' +
+        (isToday ? '<span class="tc-today-tag">วันนี้</span>' : '') +
+        '<div class="tc-num-row">' +
+          '<span class="tc-date-num">' + dayNum + '</span>' +
+          (cn.dayText ? '<span class="tc-cn-day">' + escapeHtml(cn.dayText) + '</span>' : '') +
+        '</div>' +
+        subHtml +
+      '</div>'
+  };
+}
+
+function updateThaiChineseToolbarTitle_(containerEl, info) {
+  if (CALENDAR_STYLE !== 'thai-chinese' || !containerEl) return;
+  setTimeout(function() {
+    var titleEl = containerEl.querySelector('.fc-toolbar-title');
+    if (!titleEl) return;
+    var mid = new Date(info.view.currentStart.getTime());
+    mid.setDate(mid.getDate() + 10);
+    var thaiMonthsFull = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    var monthName = thaiMonthsFull[mid.getMonth()];
+    var beYear = mid.getFullYear() + 543;
+    var cn = getChineseLunarParts_(mid);
+
+    if (info.view.type === 'dayGridMonth') {
+      titleEl.innerHTML =
+        '<span>' + escapeHtml(monthName) + '</span>' +
+        '<span class="tc-title-year">' + beYear + '</span>' +
+        '<span class="tc-title-sub">' +
+          '<span>ปี' + escapeHtml(cn.zodiacTh) + '</span>' +
+          '<span>' + escapeHtml(cn.monthText) + (cn.zodiacCn ? ' &bull; ' + escapeHtml(cn.zodiacCn) + '年' : '') + '</span>' +
+        '</span>';
+    }
+  }, 0);
+}
 /* ==========================================================================
  * Dashboard Top Calendar Component (ปฏิทินแสดงรายการจองและจองด่วน)
  * ======================================================================== */
@@ -3133,7 +3403,7 @@ function loadDashboardCalendar_() {
         DASH_CALENDAR_INSTANCE.destroy();
         DASH_CALENDAR_INSTANCE = null;
       }
-
+    syncCalendarStyleUI_();
       DASH_CALENDAR_INSTANCE = new FullCalendar.Calendar(calEl, {
         locale: 'th',
         initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
@@ -3161,6 +3431,12 @@ function loadDashboardCalendar_() {
           moreText: 'เพิ่มเติม'
         },
         events: events,
+        dayHeaderContent: getThaiChineseHeaderContent_,
+        dayCellClassNames: getThaiChineseDayCellClass_,
+        dayCellContent: getThaiChineseDayCellContent_,
+        datesSet: function(info) {
+          updateThaiChineseToolbarTitle_(calEl, info); // ใน loadFullCalendarView_ เปลี่ยน calEl เป็น el
+        },
         // 🟢 เรนเดอร์การ์ดดีไซน์ใหม่
         eventContent: renderModernCalendarEventChip_,
         eventClick: function(info) {
