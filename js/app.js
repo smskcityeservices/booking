@@ -553,6 +553,15 @@ function bootstrapApp() {
       // 13. นำทางไปยังหน้าเป้าหมายเริ่มต้น (หรือเปิดรายละเอียดจาก QR Code)
       var targetView = (window.APP_BOOT && window.APP_BOOT.initialPage && document.getElementById('view-' + window.APP_BOOT.initialPage))
         ? window.APP_BOOT.initialPage : 'dashboard';
+      // 🟢 จำกัดให้ช่องเบอร์โทรศัพท์กรอกได้เฉพาะตัวเลข 0-9 และสัญลักษณ์ #
+      ['bkPhone', 'regPhone', 'profPhone', 'usrPhone'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9#]/g, '');
+          });
+        }
+      });
       navigateTo(targetView);
     })
     .catch(function(err) {
@@ -1539,18 +1548,19 @@ function renderBookingLayoutCards() {
   if (!container || !STATE.layouts || STATE.layouts.length === 0) return;
 
   var hiddenInput = document.getElementById('bkSeatingLayout');
-  var currentVal = hiddenInput ? hiddenInput.value : '';
-  var matched = STATE.layouts.find(function(x) { return x.name === currentVal || x.id === currentVal; });
-  if (!matched) {
-    matched = STATE.layouts[0];
-    if (hiddenInput && matched) hiddenInput.value = matched.name;
+  var currentVal = hiddenInput ? hiddenInput.value : '-';
+
+  // 🟢 หากเป็น "-" หรือค่าว่าง จะไม่มีการเลือกการ์ดใดๆ ทั้งสิ้น (ไม่โฟกัสผังโต๊ะ)
+  var matched = null;
+  if (currentVal && currentVal !== '-') {
+    matched = STATE.layouts.find(function(x) { return x.name === currentVal || x.id === currentVal; });
   }
 
   var activeVal = matched ? matched.name : '';
   var html = '';
 
   STATE.layouts.forEach(function(l) {
-    var isSelected = (l.name === activeVal || l.id === activeVal) ? 'selected' : '';
+    var isSelected = (activeVal && (l.name === activeVal || l.id === activeVal)) ? 'selected' : '';
     var diaImg = l.diagramUrl || l.photoUrl || '';
     html += '<div class="layout-card ' + isSelected + '" id="layout-card-' + escapeHtml(l.id) + '" onclick="selectSeatingLayout(\'' + escapeHtml(l.id) + '\')">' +
       '<div class="layout-media-wrap">' +
@@ -1568,7 +1578,6 @@ function renderBookingLayoutCards() {
   });
   container.innerHTML = html;
 }
-
 function populateMeetingTypeDropdown() {
   var sel = document.getElementById('bkMeetingType');
   if (!sel) return;
@@ -1592,10 +1601,15 @@ function populateMeetingTypeDropdown() {
 }
 function onMeetingTypeChanged() {
   var typeSelect = document.getElementById('bkMeetingType');
+  var layoutInput = document.getElementById('bkSeatingLayout');
   if (!typeSelect || !STATE.layouts || STATE.layouts.length === 0) return;
 
-  // 🟢 หากเป็น "-" ให้ข้ามการแนะนำผังโต๊ะ
-  if (typeSelect.value === '-' || !typeSelect.value) return;
+  // 🟢 หากลักษณะการประชุมเท่ากับ "-" ให้ยกเลิกการโฟกัสผังโต๊ะทั้งหมด
+  if (typeSelect.value === '-' || !typeSelect.value) {
+    if (layoutInput) layoutInput.value = '-';
+    document.querySelectorAll('.layout-card').forEach(function(c) { c.classList.remove('selected'); });
+    return;
+  }
 
   var list = (STATE.meetingTypes && STATE.meetingTypes.length > 0) ? STATE.meetingTypes : DEFAULT_MEETING_TYPES;
   var matchedType = list.find(function(x) { return x.value === typeSelect.value; });
@@ -1608,7 +1622,11 @@ function onMeetingTypeChanged() {
     targetLayoutId = fallbackMap[typeSelect.value] || '';
   }
 
-  if (!targetLayoutId) return;
+  if (!targetLayoutId) {
+    if (layoutInput) layoutInput.value = '-';
+    document.querySelectorAll('.layout-card').forEach(function(c) { c.classList.remove('selected'); });
+    return;
+  }
 
   var layout = STATE.layouts.find(function(x) { return x.id === targetLayoutId || x.name === targetLayoutId; });
   if (layout) {
@@ -1638,11 +1656,22 @@ function toggleCardImage(layoutId, mode) {
 function selectSeatingLayout(layoutId) {
   var layout = STATE.layouts.find(function(x) { return x.id === layoutId; });
   if (!layout) return;
+
   var input = document.getElementById('bkSeatingLayout');
-  if (input) input.value = layout.name;
-  document.querySelectorAll('.layout-card').forEach(function(c) { c.classList.remove('selected'); });
   var activeCard = document.getElementById('layout-card-' + layoutId);
-  if (activeCard) activeCard.classList.add('selected');
+  var isCurrentlySelected = activeCard && activeCard.classList.contains('selected');
+
+  // ล้างการเลือกเดิมทั้งหมดออก
+  document.querySelectorAll('.layout-card').forEach(function(c) { c.classList.remove('selected'); });
+
+  if (isCurrentlySelected) {
+    // 🟢 หากคลิกซ้ำที่การ์ดเดิม ให้ยกเลิกการเลือกเป็น "-"
+    if (input) input.value = '-';
+  } else {
+    // เลือกการ์ดใหม่
+    if (input) input.value = layout.name;
+    if (activeCard) activeCard.classList.add('selected');
+  }
 }
 
 function openLayoutBigPreview(layoutId) {
@@ -1720,6 +1749,14 @@ function showBookingSummaryConfirmation(payload) {
   var durationText = (Math.floor(diffMin / 60) > 0 ? Math.floor(diffMin / 60) + ' ชม. ' : '') +
                      (diffMin % 60 > 0 ? (diffMin % 60) + ' นาที' : '');
 
+  // 🟢 ตรวจสอบผังโต๊ะเก้าอี้: หากไม่ได้เลือก หรือเป็น '-' ให้แสดงเป็น '-'
+  var hasLayout = payload.seatingLayout && payload.seatingLayout !== '-';
+  var layoutDisplayHtml = hasLayout 
+    ? '<td style="color:#0d9488; font-weight:700; padding:4px 0;"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(payload.seatingLayout) + '</td>'
+    : '<td style="color:#64748b; padding:4px 0;">-</td>';
+
+  var meetingTypeDisplay = (payload.meetingType && payload.meetingType !== '-') ? ' (' + escapeHtml(payload.meetingType) + ')' : '';
+
   var summaryHtml = [
     '<div style="text-align:left; font-size:14px; color:#1e293b; line-height:1.6;">',
       '<div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:12px 16px; margin-bottom:14px;">',
@@ -1733,8 +1770,8 @@ function showBookingSummaryConfirmation(payload) {
         '<tr><td style="color:#64748b; width:125px; padding:4px 0; vertical-align:top;">หัวข้อประชุม:</td><td style="font-weight:700; padding:4px 0;">' + escapeHtml(payload.topic) + '</td></tr>',
         '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">ผู้ขอใช้ห้อง:</td><td style="padding:4px 0;">' + escapeHtml(payload.bookerName) + ' (' + escapeHtml(payload.department) + ')</td></tr>',
         '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">เบอร์ติดต่อ:</td><td style="padding:4px 0;">' + escapeHtml(payload.phone) + '</td></tr>',
-        '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">ผู้เข้าร่วม:</td><td style="padding:4px 0;">' + payload.participants + ' คน (' + escapeHtml(payload.meetingType) + ')</td></tr>',
-        '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">ผังโต๊ะเก้าอี้:</td><td style="color:#0d9488; font-weight:700; padding:4px 0;"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(payload.seatingLayout) + '</td></tr>',
+        '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">ผู้เข้าร่วม:</td><td style="padding:4px 0;">' + payload.participants + ' คน' + meetingTypeDisplay + '</td></tr>',
+        '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">ผังโต๊ะเก้าอี้:</td>' + layoutDisplayHtml + '</tr>',
         (payload.equipment ? '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">อุปกรณ์เพิ่ม:</td><td style="padding:4px 0;">' + escapeHtml(payload.equipment) + '</td></tr>' : ''),
         (payload.detail ? '<tr><td style="color:#64748b; padding:4px 0; vertical-align:top;">รายละเอียด:</td><td style="padding:4px 0;">' + escapeHtml(payload.detail) + '</td></tr>' : ''),
       '</table>',
@@ -1789,6 +1826,10 @@ function executeBookingSubmit(payload) {
       if (document.getElementById('bkMeetingType')) {
         document.getElementById('bkMeetingType').value = '-';
       }
+      if (document.getElementById('bkSeatingLayout')) {
+        document.getElementById('bkSeatingLayout').value = '-';
+      }
+      document.querySelectorAll('.layout-card').forEach(function(c) { c.classList.remove('selected'); });
 
       var bkInput = document.getElementById('bkDate');
       var availInput = document.getElementById('availCheckDate');
@@ -2050,50 +2091,113 @@ function openBookingDetailModal(bookingId) {
   callGas('getBookingById', bookingId)
     .then(function(res) {
       var b = res.data.booking;
-      var qrUrl = window.location.origin + window.location.pathname + '?page=detail&bookingId=' + encodeURIComponent(b.BookingID);
+      if (!b) throw new Error('ไม่พบข้อมูลการจอง');
+
+      // 1. สร้าง URL สำหรับ QR Code โดยอิงจาก FRONTEND_URL ที่ตั้งค่าไว้ในระบบ
+      var baseUrl = (STATE.settings && STATE.settings.FRONTEND_URL && STATE.settings.FRONTEND_URL.indexOf('http') === 0)
+        ? STATE.settings.FRONTEND_URL.trim()
+        : (window.location.origin + window.location.pathname);
+      if (baseUrl.slice(-1) !== '/') baseUrl += '/';
+      var qrUrl = baseUrl + '?page=detail&bookingId=' + encodeURIComponent(b.BookingID);
+
       var st = b.EffectiveStatus || b.Status;
-      var layoutText = b.SeatingLayout || 'แบบชั้นเรียน (Classroom)';
       var thaiDate = formatDisplayDateThai(b.Date);
+
+      // 2. จัดรูปแบบผังโต๊ะ (หากไม่ได้เลือกให้แสดงเป็น -)
+      var hasLayout = b.SeatingLayout && b.SeatingLayout !== '-' && b.SeatingLayout !== 'ไม่ระบุ';
+      var layoutDisplay = hasLayout
+        ? '<strong style="color:var(--teal);"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(b.SeatingLayout) + '</strong>'
+        : '<span style="color:var(--muted);">-</span>';
+
+      // 3. จัดรูปลักษณะการประชุม
+      var meetingTypeDisplay = (b.MeetingType && b.MeetingType !== '-')
+        ? ' (' + escapeHtml(b.MeetingType) + ')'
+        : '';
+
+      // 4. ตรวจสอบเหตุผลการยกเลิก หรือ ไม่อนุมัติ (ถ้ามี)
+      var cancelReasonMatch = String(b.Detail || '').match(/\[เหตุผลการยกเลิก:\s*(.*?)(?:\s*โดย|$|\])/);
+      var cancelReason = b.CancelReason || (cancelReasonMatch ? cancelReasonMatch[1] : '');
+      var cancelBoxHtml = '';
+      if ((st === 'ยกเลิก' || st === 'ไม่อนุมัติ') && cancelReason) {
+        cancelBoxHtml = 
+          '<div style="margin-top:14px; padding:10px 14px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; color:#991b1b; font-size:13px; line-height:1.5;">' +
+            '<strong><i class="bi bi-exclamation-circle-fill"></i> เหตุผลการยกเลิก/ไม่อนุมัติ:</strong> ' + escapeHtml(cancelReason) +
+          '</div>';
+      }
+
+      // 5. ข้อมูลการอนุมัติ (ถ้ามี)
+      var approverRowHtml = '';
+      if (st === 'อนุมัติ' && b.Approver) {
+        approverRowHtml = 
+          '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผู้อนุมัติ</th>' +
+          '<td style="padding:6px 0;"><span style="color:#15803d; font-weight:600;"><i class="bi bi-check-circle-fill"></i> ' + escapeHtml(b.Approver) + '</span>' +
+          (b.ApprovalDate ? ' <small style="color:var(--muted); font-size:11.5px;">(' + escapeHtml(b.ApprovalDate) + ')</small>' : '') +
+          '</td></tr>';
+      }
 
       var modalBody = document.getElementById('detailModalBody');
       if (!modalBody) return;
 
-      modalBody.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-        '<strong style="font-size:17px; color:var(--primary);">' + escapeHtml(b.BookingID) + '</strong>' +
-        statusBadge(st) +
+      modalBody.innerHTML = 
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">' +
+          '<div style="display:flex; align-items:center; gap:8px;">' +
+            '<strong style="font-size:17px; color:var(--primary); font-variant-numeric:tabular-nums;">' + escapeHtml(b.BookingID) + '</strong>' +
+            '<button type="button" class="btn btn-light btn-sm" style="padding:2px 8px; font-size:11px;" onclick="navigator.clipboard.writeText(\'' + escapeHtml(b.BookingID) + '\'); showToast(\'คัดลอกรหัสจองแล้ว\', \'success\');" title="คัดลอกรหัสจอง">' +
+              '<i class="bi bi-clipboard"></i>' +
+            '</button>' +
+          '</div>' +
+          statusBadge(st) +
         '</div>' +
-        '<table style="font-size:14px; width:100%; border-collapse:collapse;">' +
-        '<tr><th style="width:130px; text-align:left; padding:6px 0; color:var(--muted);">ห้องประชุม</th><td style="padding:6px 0;">' + escapeHtml(b.RoomName) + '</td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">หัวข้อประชุม</th><td style="padding:6px 0;"><strong>' + escapeHtml(b.Topic) + '</strong></td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผังโต๊ะเก้าอี้</th><td style="padding:6px 0;"><strong style="color:var(--teal);"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(layoutText) + '</strong></td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">วันที่</th><td style="padding:6px 0;">' + escapeHtml(thaiDate) + '</td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">เวลา</th><td style="padding:6px 0;">' + escapeHtml(b.StartTime) + ' – ' + escapeHtml(b.EndTime) + ' น.</td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผู้จอง</th><td style="padding:6px 0;">' + escapeHtml(b.BookerName) + ' (' + escapeHtml(b.Department) + ')</td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผู้เข้าร่วม</th><td style="padding:6px 0;">' + escapeHtml(b.Participants) + ' คน (' + escapeHtml(b.MeetingType || 'On-site') + ')</td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">อุปกรณ์</th><td style="padding:6px 0;">' + escapeHtml(b.Equipment || '-') + '</td></tr>' +
-        '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">รายละเอียด</th><td style="padding:6px 0;">' + escapeHtml(b.Detail || '-') + '</td></tr>' +
+
+        '<table style="font-size:13.5px; width:100%; border-collapse:collapse; line-height:1.6;">' +
+          '<tr><th style="width:125px; text-align:left; padding:5px 0; color:var(--muted);">ห้องประชุม</th><td style="padding:5px 0; font-weight:700; color:var(--ink);">' + escapeHtml(b.RoomName) + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">หัวข้อประชุม</th><td style="padding:5px 0; font-weight:700; color:var(--primary);">' + escapeHtml(b.Topic) + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผังโต๊ะเก้าอี้</th><td style="padding:5px 0;">' + layoutDisplay + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">วันที่ใช้งาน</th><td style="padding:5px 0; font-weight:600;">' + escapeHtml(thaiDate) + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ช่วงเวลา</th><td style="padding:5px 0; font-variant-numeric:tabular-nums;"><i class="bi bi-clock"></i> ' + escapeHtml(b.StartTime) + ' – ' + escapeHtml(b.EndTime) + ' น.</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผู้ขอใช้ห้อง</th><td style="padding:5px 0;">' + escapeHtml(b.BookerName) + ' (' + escapeHtml(b.Department || '-') + ')</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">เบอร์ติดต่อ</th><td style="padding:5px 0; font-variant-numeric:tabular-nums;"><i class="bi bi-telephone"></i> ' + (b.Phone ? escapeHtml(b.Phone) : '-') + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผู้เข้าร่วม</th><td style="padding:5px 0;">' + escapeHtml(b.Participants) + ' คน' + meetingTypeDisplay + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">อุปกรณ์เพิ่ม</th><td style="padding:5px 0;">' + escapeHtml(b.Equipment || '-') + '</td></tr>' +
+          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">รายละเอียด</th><td style="padding:5px 0;">' + escapeHtml(b.Detail || '-') + '</td></tr>' +
+          approverRowHtml +
         '</table>' +
+
+        cancelBoxHtml +
+
         '<div style="margin-top:16px; text-align:center;">' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="downloadBookingPdf(\'' + escapeHtml(b.BookingID) + '\')">' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="downloadBookingPdf(\'' + escapeHtml(b.BookingID) + '\')" style="font-weight:600;">' +
             '<i class="bi bi-file-earmark-pdf-fill" style="color:#dc2626;"></i> พิมพ์ / ดาวน์โหลดใบขอใช้ห้องประชุม (PDF)' +
           '</button>' +
         '</div>' +
-        '<div class="qr-box" style="margin-top:15px; text-align:center;">' +
-        '<div id="detailQrContainer" style="display:inline-block;"></div><br>' +
-        '<small style="margin-top:8px; color:var(--muted);">สแกน QR Code เพื่อเปิดดูข้อมูลการจองนี้</small>' +
+
+        '<div class="qr-box" style="margin-top:14px; text-align:center;">' +
+          '<div id="detailQrContainer" style="display:inline-block; padding:8px; background:#fff; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.06);"></div><br>' +
+          '<small style="margin-top:8px; color:var(--muted); font-size:12px;"><i class="bi bi-qr-code-scan"></i> สแกน QR Code เพื่อเปิดดูข้อมูลการจองนี้</small>' +
         '</div>';
 
       openModal('detailModal');
+
+      // เรนเดอร์ QR Code
       var qrContainer = document.getElementById('detailQrContainer');
-      if (qrContainer) {
+      if (qrContainer && typeof QRCode !== 'undefined') {
         qrContainer.innerHTML = '';
         new QRCode(qrContainer, {
-          text: qrUrl, width: 130, height: 130, colorDark: '#0f4c81', colorLight: '#ffffff'
+          text: qrUrl,
+          width: 125,
+          height: 125,
+          colorDark: '#0f4c81',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
         });
       }
     })
-    .catch(function(err) { showToast(err.message, 'error'); })
-    .finally(function() { setLoading(false); });
+    .catch(function(err) {
+      showToast(err.message, 'error');
+    })
+    .finally(function() {
+      setLoading(false);
+    });
 }
 
 function downloadBookingPdf(bookingId) {
