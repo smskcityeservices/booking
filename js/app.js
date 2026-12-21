@@ -478,7 +478,7 @@ function renderModernCalendarEventChip_(arg) {
   var roomName = p.RoomName || '';
   var isPending = (p.Status === 'รออนุมัติ');
 
-  // ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor ของ Event หากไม่มีใช้สีน้ำเงินเริ่มต้น
+  // ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor
   var roomColor = (p.Color && String(p.Color).indexOf('#') === 0) 
     ? p.Color 
     : (arg.event.backgroundColor && String(arg.event.backgroundColor).indexOf('#') === 0 ? arg.event.backgroundColor : '#0f4c81');
@@ -487,7 +487,7 @@ function renderModernCalendarEventChip_(arg) {
 
   return {
     html:
-      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="background-color: ' + bgTint + '; border-left-color: ' + escapeHtml(roomColor) + ' !important;">' +
+      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="--room-color: ' + escapeHtml(roomColor) + '; --room-bg-tint: ' + escapeHtml(bgTint) + ';">' +
         '<div class="fc-chip-header">' +
           (timeStr ? '<span class="fc-chip-time">' + escapeHtml(timeStr) + '</span>' : '') +
           (roomName ? '<span class="fc-chip-room" title="' + escapeHtml(roomName) + '">' + escapeHtml(roomName) + '</span>' : '') +
