@@ -2778,7 +2778,10 @@
             <div class="form-grid">
               <div class="form-group"><label>ชื่อผู้จอง <span class="req-star">*</span></label><input type="text" id="bkName" class="form-control" required></div>
               <div class="form-group"><label>หน่วยงาน (กอง/สำนัก) <span class="req-star">*</span></label><select id="bkDept" class="form-control" required></select></div>
-              <div class="form-group"><label>เบอร์โทรศัพท์ติดต่อ <span class="req-star">*</span></label><input type="tel" id="bkPhone" class="form-control" placeholder="0812345678" required></div>
+              <div class="form-group">
+  <label>เบอร์โทรศัพท์ติดต่อ <span class="req-star">*</span></label>
+  <input type="tel" id="bkPhone" class="form-control" placeholder="0812345678 หรือ 034711703#12" oninput="this.value = this.value.replace(/[^0-9#]/g, '')" required>
+</div>
               <div class="form-group"><label>อีเมลผู้ใช้งาน <span class="req-star">*</span></label><input type="email" id="bkEmail" class="form-control" required></div>
             </div>
 
@@ -2819,10 +2822,13 @@
             <!-- กล่องแจ้งเตือนความพร้อมของห้องแบบ Real-time -->
             <div id="liveAvailStatusBox" style="margin-top: 14px;"></div>
 
-            <!-- รูปแบบผังโต๊ะเก้าอี้ -->
+            <!-- รูปแบบผังโต๊ะเก้าอี้ (ค่าเริ่มต้นเป็น "-") -->
             <div class="form-group" style="margin-top: 20px;">
-              <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;"><i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม <span class="req-star">*</span></label>
-              <input type="hidden" id="bkSeatingLayout" value="แบบชั้นเรียน (Classroom)">
+              <label style="font-weight: 700; color: var(--primary); margin-bottom: 6px;">
+                <i class="bi bi-grid-3x3-gap"></i> รูปแบบการจัดโต๊ะและเก้าอี้ภายในห้องประชุม
+              </label>
+              <!-- 🟢 กำหนดค่าเริ่มต้นเป็น "-" -->
+              <input type="hidden" id="bkSeatingLayout" value="-">
               <div class="layout-grid" id="bookingLayoutGrid"></div>
             </div>
 
@@ -3635,7 +3641,7 @@
       <form id="registerForm" onsubmit="submitRegister(event)" style="display: none;">
         <div class="form-group mb-3"><label>ชื่อ-นามสกุล *</label><input type="text" id="regName" class="form-control" placeholder="นายสมชาย ใจดี" required></div>
         <div class="form-group mb-3"><label>กอง / สำนัก *</label><select id="regDept" class="form-control" required></select></div>
-        <div class="form-group mb-3"><label>เบอร์โทรศัพท์ติดต่อ *</label><input type="tel" id="regPhone" class="form-control" placeholder="0812345678" required></div>
+        <div class="form-group mb-3"><label>เบอร์โทรศัพท์ติดต่อ *</label><input type="tel" id="regPhone" class="form-control" placeholder="0812345678 หรือ 034711703#12" oninput="this.value = this.value.replace(/[^0-9#]/g, '')" required>
         <div class="form-group mb-3"><label>อีเมล *</label><input type="email" id="regEmail" class="form-control" placeholder="name@domain.com" required></div>
         <div class="form-group mb-3"><label>ตั้งรหัสผ่าน / PIN (อย่างน้อย 4 ตัวอักษร) *</label><input type="password" id="regPass" class="form-control" placeholder="รหัสผ่านสำหรับเข้าสู่ระบบ" required></div>
         <div style="margin-top: 18px;"><button type="submit" class="btn btn-success" id="btnRegSubmit" style="width: 100%;">ลงทะเบียนบัญชี</button></div>
@@ -3654,7 +3660,7 @@
         <div class="form-group mb-3"><label>อีเมล (ไม่สามารถเปลี่ยนได้)</label><input type="email" id="profEmail" class="form-control" disabled style="background:#f1f5f9;"></div>
         <div class="form-group mb-3"><label>ชื่อ-นามสกุล</label><input type="text" id="profName" class="form-control" required></div>
         <div class="form-group mb-3"><label>กอง / สำนัก</label><select id="profDept" class="form-control" required></select></div>
-        <div class="form-group mb-3"><label>เบอร์โทรศัพท์ติดต่อ</label><input type="tel" id="profPhone" class="form-control"></div>
+        <div class="form-group mb-3"><label>เบอร์โทรศัพท์ติดต่อ</label><input type="tel" id="profPhone" class="form-control" placeholder="0812345678 หรือ 034711703#12" oninput="this.value = this.value.replace(/[^0-9#]/g, '')">
         <div class="form-group mb-3"><label>เปลี่ยนรหัสผ่านใหม่ (ปล่อยว่างไว้ถ้าไม่เปลี่ยน)</label><input type="password" id="profPass" class="form-control" placeholder="อย่างน้อย 4 ตัวอักษร"></div>
 
         <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px;">
@@ -3732,7 +3738,7 @@
         <div class="form-group mb-3"><label>อีเมล *</label><input type="email" id="usrEmail" class="form-control" required></div>
         <div class="form-group mb-3"><label>ชื่อ-นามสกุล *</label><input type="text" id="usrName" class="form-control" required></div>
         <div class="form-group mb-3"><label>กอง/สำนัก *</label><select id="usrDept" class="form-control" required></select></div>
-        <div class="form-group mb-3"><label>เบอร์โทรศัพท์</label><input type="tel" id="usrPhone" class="form-control"></div>
+        <div class="form-group mb-3"><label>เบอร์โทรศัพท์</label><input type="tel" id="usrPhone" class="form-control" placeholder="0812345678 หรือ 034711703#12" oninput="this.value = this.value.replace(/[^0-9#]/g, '')">
         <div class="form-grid">
           <div class="form-group"><label>สิทธิ์ระบบ (Role)</label><select id="usrRole" class="form-control"><option value="User">User</option><option value="Approver">Approver</option><option value="Admin">Admin</option></select></div>
           <div class="form-group"><label>สถานะบัญชี</label><select id="usrStatus" class="form-control"><option value="Active">Active</option><option value="รออนุมัติ">รออนุมัติ</option><option value="ไม่อนุมัติ">ไม่อนุมัติ</option><option value="Inactive">Inactive</option></select></div>
