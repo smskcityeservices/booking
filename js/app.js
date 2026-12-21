@@ -258,6 +258,62 @@ function submitAdminSettings(e) {
 /* ==========================================================================
  * SweetAlert2, Flatpickr (พ.ศ.) & Utility Helpers
  * ======================================================================== */
+/* ==========================================================================
+ * Thai Lunar Calendar Calculator (คำนวณข้างขึ้น-ข้างแรม และวันสำคัญไทย)
+ * ======================================================================== */
+function getThaiLunarInfo_(dateObj) {
+  // ฟังก์ชันคำนวณข้างขึ้น/ข้างแรม และวันพระ/วันสำคัญไทยเชิงประจักษ์
+  var d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  
+  // ใช้ฐานวันอ้างอิงเทียบข้างขึ้นแรม (ตัวอย่างเทียบกับ พ.ศ. 2569 / ค.ศ. 2026)
+  // 1 มกราคม 2026 (2569) ตรงกับ แรม 13 ค่ำ เดือน 2 (ยึดตามหลักปฏิทินหลวง)
+  var refDate = new Date(2026, 0, 1); 
+  var diffDays = Math.round((d - refDate) / (1000 * 60 * 60 * 24));
+  
+  // ค่ารอบดวงจันทร์ (Synodic month) ประมาณ 29.53058 วัน
+  var lunarCycle = 29.53058;
+  var baseLunarOffset = 12.4; // ค่าชดเชยเริ่มต้น
+  var cyclePosition = ((diffDays + baseLunarOffset) % lunarCycle + lunarCycle) % lunarCycle;
+  
+  var dayOfLunar = Math.floor(cyclePosition) + 1;
+  var isWaxing = dayOfLunar <= 15; // ข้างขึ้น (1-15 ค่ำ)
+  var lunarPhaseStr = "";
+  var lunarNum = 0;
+
+  if (isWaxing) {
+    lunarPhaseStr = "ขึ้น";
+    lunarNum = dayOfLunar;
+  } else {
+    lunarPhaseStr = "แรม";
+    lunarNum = dayOfLunar - 15;
+    if (lunarNum === 0) { lunarNum = 15; lunarPhaseStr = "ขึ้น"; }
+  }
+
+  // วันพระ (ประมาณทุกๆ 7-8 วัน: ขึ้น 8, ขึ้น 15 (วันเพ็ญ), แรม 8, แรม 14/15)
+  var is พระ = (lunarNum === 8 || lunarNum === 15);
+
+  // ตรวจสอบวันหยุดราชการ / วันสำคัญตามเดือน-วันสากล (ตัวอย่างตัวอย่างบางส่วน)
+  var mm = d.getMonth() + 1;
+  var dd = d.getDate();
+  var holidayName = "";
+
+  if (mm === 1 && dd === 1) holidayName = "วันขึ้นปีใหม่";
+  else if (mm === 4 && dd >= 13 && dd <= 15) holidayName = "วันสงกรานต์";
+  else if (mm === 5 && dd === 1) holidayName = "วันแรงงานแห่งชาติ";
+  else if (mm === 7 && dd === 28) holidayName = "วันเฉลิมฯ ร.10";
+  else if (mm === 8 && dd === 12) holidayName = "วันแม่แห่งชาติ";
+  else if (mm === 10 && dd === 13) holidayName = "วันนวมินทรมหาราช";
+  else if (mm === 10 && dd === 23) holidayName = "วันปิยมหาราช";
+  else if (mm === 12 && dd === 5) holidayName = "วันพ่อแห่งชาติ";
+  else if (mm === 12 && dd === 10) holidayName = "วันรัฐธรรมนูญ";
+  else if (mm === 12 && dd === 31) holidayName = "วันสิ้นปี";
+
+  return {
+    lunarText: lunarPhaseStr + " " + lunarNum + " ค่ำ",
+    isBuddhaDay: isพระ,
+    holiday: holidayName
+  };
+}
 function formatFlatpickrThaiYear_(instance) {
   if (!instance || !instance.altInput) return;
   var val = instance.altInput.value;
