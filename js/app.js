@@ -258,59 +258,6 @@ function submitAdminSettings(e) {
 /* ==========================================================================
  * SweetAlert2, Flatpickr (พ.ศ.) & Utility Helpers
  * ======================================================================== */
-/* ==========================================================================
- * Thai Lunar Calendar Calculator (คำนวณข้างขึ้น-ข้างแรม และวันสำคัญไทย)
- * ======================================================================== */
-function getThaiLunarInfo_(dateObj) {
-  var d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-  
-  // ใช้วันอ้างอิงเทียบข้างขึ้นแรม (พ.ศ. 2569 / ค.ศ. 2026)
-  var refDate = new Date(2026, 0, 1); 
-  var diffDays = Math.round((d - refDate) / (1000 * 60 * 60 * 24));
-  
-  var lunarCycle = 29.53058;
-  var baseLunarOffset = 12.4;
-  var cyclePosition = ((diffDays + baseLunarOffset) % lunarCycle + lunarCycle) % lunarCycle;
-  
-  var dayOfLunar = Math.floor(cyclePosition) + 1;
-  var isWaxing = dayOfLunar <= 15;
-  var lunarPhaseStr = "";
-  var lunarNum = 0;
-
-  if (isWaxing) {
-    lunarPhaseStr = "ขึ้น";
-    lunarNum = dayOfLunar;
-  } else {
-    lunarPhaseStr = "แรม";
-    lunarNum = dayOfLunar - 15;
-    if (lunarNum === 0) { lunarNum = 15; lunarPhaseStr = "ขึ้น"; }
-  }
-
-  // 🟢 แก้ไขตรงนี้: เปลี่ยนจาก is พระ เป็น isBuddhaDay (ใช้ชื่อภาษาอังกฤษ)
-  var isBuddhaDay = (lunarNum === 8 || lunarNum === 15);
-
-  var mm = d.getMonth() + 1;
-  var dd = d.getDate();
-  var holidayName = "";
-
-  if (mm === 1 && dd === 1) holidayName = "วันขึ้นปีใหม่";
-  else if (mm === 4 && dd >= 13 && dd <= 15) holidayName = "วันสงกรานต์";
-  else if (mm === 5 && dd === 1) holidayName = "วันแรงงานแห่งชาติ";
-  else if (mm === 7 && dd === 28) holidayName = "วันเฉลิมฯ ร.10";
-  else if (mm === 8 && dd === 12) holidayName = "วันแม่แห่งชาติ";
-  else if (mm === 10 && dd === 13) holidayName = "วันนวมินทรมหาราช";
-  else if (mm === 10 && dd === 23) holidayName = "วันปิยมหาราช";
-  else if (mm === 12 && dd === 5) holidayName = "วันพ่อแห่งชาติ";
-  else if (mm === 12 && dd === 10) holidayName = "วันรัฐธรรมนูญ";
-  else if (mm === 12 && dd === 31) holidayName = "วันสิ้นปี";
-
-  return {
-    lunarText: lunarPhaseStr + " " + lunarNum + " ค่ำ",
-    isBuddhaDay: isBuddhaDay,
-    holiday: holidayName
-  };
-}
-
 function formatFlatpickrThaiYear_(instance) {
   if (!instance || !instance.altInput) return;
   var val = instance.altInput.value;
@@ -478,16 +425,13 @@ function renderModernCalendarEventChip_(arg) {
   var roomName = p.RoomName || '';
   var isPending = (p.Status === 'รออนุมัติ');
 
-  // ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor
-  var roomColor = (p.Color && String(p.Color).indexOf('#') === 0) 
-    ? p.Color 
-    : (arg.event.backgroundColor && String(arg.event.backgroundColor).indexOf('#') === 0 ? arg.event.backgroundColor : '#0f4c81');
-    
+  // 🟢 ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor ของ Event หากไม่มีใช้สีน้ำเงินเริ่มต้น
+  var roomColor = p.Color || arg.event.backgroundColor || arg.event.borderColor || '#0f4c81';
   var bgTint = hexToRgba_(roomColor, isPending ? 0.12 : 0.20);
 
   return {
     html:
-      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="--room-color: ' + escapeHtml(roomColor) + '; --room-bg-tint: ' + escapeHtml(bgTint) + ';">' +
+      '<div class="fc-modern-chip' + (isPending ? ' is-pending' : '') + '" style="background-color: ' + bgTint + '; border-left-color: ' + escapeHtml(roomColor) + ' !important;">' +
         '<div class="fc-chip-header">' +
           (timeStr ? '<span class="fc-chip-time">' + escapeHtml(timeStr) + '</span>' : '') +
           (roomName ? '<span class="fc-chip-room" title="' + escapeHtml(roomName) + '">' + escapeHtml(roomName) + '</span>' : '') +
