@@ -481,8 +481,11 @@ function renderModernCalendarEventChip_(arg) {
   var roomName = p.RoomName || '';
   var isPending = (p.Status === 'รออนุมัติ');
 
-  // 🟢 ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor ของ Event หากไม่มีใช้สีน้ำเงินเริ่มต้น
-  var roomColor = p.Color || arg.event.backgroundColor || arg.event.borderColor || '#0f4c81';
+  // ดึงสีประจำห้องจาก extendedProps.Color หรือ backgroundColor ของ Event หากไม่มีใช้สีน้ำเงินเริ่มต้น
+  var roomColor = (p.Color && String(p.Color).indexOf('#') === 0) 
+    ? p.Color 
+    : (arg.event.backgroundColor && String(arg.event.backgroundColor).indexOf('#') === 0 ? arg.event.backgroundColor : '#0f4c81');
+    
   var bgTint = hexToRgba_(roomColor, isPending ? 0.12 : 0.20);
 
   return {
