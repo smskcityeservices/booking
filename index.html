@@ -1794,17 +1794,73 @@
       border-radius: 6px !important;
     }
 
-    /* วันนี้ (Today) ให้เด่นชัดเป็นวงกลมน้ำเงินพรีเมียม */
-    .fc-day-today .fc-daygrid-day-number {
+    /* ========================================================================
+     * Fix & Enhance "Today" Display (ปรับการแสดงผล "วันนี้" ให้เด่นชัด ไม่ทับซ้อน)
+     * ====================================================================== */
+    
+    /* 1. ไฮไลต์ช่อง "วันนี้" ในโหมดโมเดิร์น (Modern Style) */
+    .fc:not(.cal-style-thai-chinese) .fc-daygrid-day.fc-day-today {
+      background-color: #f0f7ff !important;
+      box-shadow: inset 0 0 0 2px var(--primary) !important;
+    }
+
+    .fc:not(.cal-style-thai-chinese) .fc-day-today .fc-daygrid-day-number {
       background: var(--primary) !important;
       color: #ffffff !important;
       border-radius: 999px !important;
-      min-width: 24px !important;
-      height: 24px !important;
+      min-width: 26px !important;
+      height: 26px !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
+      font-weight: 800 !important;
       box-shadow: 0 2px 6px rgba(15, 76, 129, 0.35) !important;
+    }
+
+    /* 2. ไฮไลต์ช่อง "วันนี้" ในโหมดปฏิทินแขวนจีน-ไทย (Thai-Chinese Style) */
+    /* ตีกรอบสีแดงคมชัด 2.5px รอบช่องวัน พร้อมพื้นหลังนวลตา */
+    .cal-style-thai-chinese .fc-day-today,
+    .cal-style-thai-chinese .fc .fc-day-today,
+    .cal-style-thai-chinese .fc td.fc-day-today {
+      background: #fff8f6 !important;
+      box-shadow: inset 0 0 0 2.5px #c81e1e !important;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ล้างก้อนสีน้ำเงินมืดที่ครอบตัวเลขออก 100% ให้ตัวเลขโปร่งใส คมชัด */
+    .cal-style-thai-chinese .fc-day-today .fc-daygrid-day-number,
+    .cal-style-thai-chinese .fc .fc-day-today .fc-daygrid-day-number {
+      background: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      height: auto !important;
+      display: block !important;
+      color: inherit !important;
+    }
+
+    /* ป้ายแดง "วันนี้" มุมบนซ้าย ตามแบบปฏิทินแขวนจริง */
+    .tc-today-tag {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      background: #c81e1e;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 4px;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+      z-index: 3;
+      box-shadow: 0 1px 3px rgba(200, 30, 30, 0.35);
+    }
+
+    /* ช่องที่มีป้ายวันนี้ ให้เว้นระยะด้านบน เพื่อไม่ให้ตัวเลขชนกับป้าย */
+    .tc-cell-head.is-today-cell {
+      padding-top: 15px !important;
     }
 
     /* วันของเดือนอื่นให้จางลง */
