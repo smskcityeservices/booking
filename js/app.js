@@ -2430,8 +2430,13 @@ function loadFullCalendarView_() {
 
   if (legendEl && STATE.rooms) {
     legendEl.innerHTML = STATE.rooms.map(function(r) {
-      return '<span class="legend-item"><span class="legend-dot" style="background:' + escapeHtml(r.Color) + '"></span>' + escapeHtml(r.RoomName) + '</span>';
+      return '<span class="legend-item"><span class="legend-dot" style="background:' + escapeHtml(r.Color || '#0f4c81') + '"></span>' + escapeHtml(r.RoomName) + '</span>';
     }).join('');
+  }
+
+  // ซิงค์สไตล์ปฏิทินที่เลือกไว้ (โมเดิร์น / จีน-ไทย)
+  if (typeof syncCalendarStyleUI_ === 'function') {
+    syncCalendarStyleUI_();
   }
 
   setLoading(true, 'กำลังโหลดตารางการใช้ห้องประชุม...');
@@ -2443,14 +2448,15 @@ function loadFullCalendarView_() {
 
       if (STATE.calendarInstance) {
         STATE.calendarInstance.destroy();
+        STATE.calendarInstance = null;
       }
 
       STATE.calendarInstance = new FullCalendar.Calendar(el, {
         locale: 'th',
         initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
-        dayMaxEvents: 3, // 🟢 ซ่อนรายการที่เกิน 3 แถว
-        displayEventTime: false, // 🟢 ปิดการแสดงเวลาซ้ำซ้อน
+        dayMaxEvents: 3,
+        displayEventTime: false,
         slotMinTime: '06:00:00',
         slotMaxTime: '18:00:00',
         scrollTime: '08:00:00',
@@ -2473,7 +2479,17 @@ function loadFullCalendarView_() {
           moreText: 'เพิ่มเติม'
         },
         events: events,
-        // 🟢 เรนเดอร์การ์ดดีไซน์ใหม่ใน Month View
+
+        // 🟢 4 ตัวเลือกสำคัญที่ทำให้สไตล์จีน-ไทยเรนเดอร์ลงในตาราง:
+        dayHeaderContent: typeof getThaiChineseHeaderContent_ === 'function' ? getThaiChineseHeaderContent_ : undefined,
+        dayCellClassNames: typeof getThaiChineseDayCellClass_ === 'function' ? getThaiChineseDayCellClass_ : undefined,
+        dayCellContent: typeof getThaiChineseDayCellContent_ === 'function' ? getThaiChineseDayCellContent_ : undefined,
+        datesSet: function(info) {
+          if (typeof updateThaiChineseToolbarTitle_ === 'function') {
+            updateThaiChineseToolbarTitle_(el, info);
+          }
+        },
+
         eventContent: function(arg) {
           if (arg.view.type === 'listMonth') {
             var p = arg.event.extendedProps || {};
@@ -2494,13 +2510,19 @@ function loadFullCalendarView_() {
           }
           return renderModernCalendarEventChip_(arg);
         },
+        eventMouseEnter: showCalendarHoverTooltip,
+        eventMouseLeave: hideCalendarHoverTooltip,
         eventClick: function(info) {
+          if (typeof hideCalendarHoverTooltip === 'function') {
+            hideCalendarHoverTooltip();
+          }
           var p = info.event.extendedProps;
           if (p && p.BookingID) {
             openBookingDetailModal(p.BookingID);
           }
         }
       });
+
       STATE.calendarInstance.render();
 
       setTimeout(function() {
@@ -2516,7 +2538,6 @@ function loadFullCalendarView_() {
       setLoading(false);
     });
 }
-
 /* ==========================================================================
  * Authentication, Google Identity Services (GIS) & Profile Management
  * ======================================================================== */
@@ -3395,6 +3416,10 @@ function loadDashboardCalendar_() {
     }).join('');
   }
 
+  if (typeof syncCalendarStyleUI_ === 'function') {
+    syncCalendarStyleUI_();
+  }
+
   callGas('getCalendarBookings', roomId)
     .then(function(res) {
       var events = res.data || [];
@@ -3403,13 +3428,13 @@ function loadDashboardCalendar_() {
         DASH_CALENDAR_INSTANCE.destroy();
         DASH_CALENDAR_INSTANCE = null;
       }
-    syncCalendarStyleUI_();
+
       DASH_CALENDAR_INSTANCE = new FullCalendar.Calendar(calEl, {
         locale: 'th',
         initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
-        dayMaxEvents: 3, // 🟢 ซ่อนรายการที่เกิน 3 ให้แสดงเป็นปุ่ม "+เพิ่มเติม" เป็นระเบียบ
-        displayEventTime: false, // 🟢 ปิดการแสดงเวลาซ้ำซ้อนของ FullCalendar
+        dayMaxEvents: 3,
+        displayEventTime: false,
         slotMinTime: '06:00:00',
         slotMaxTime: '18:00:00',
         scrollTime: '08:00:00',
@@ -3431,19 +3456,24 @@ function loadDashboardCalendar_() {
           moreText: 'เพิ่มเติม'
         },
         events: events,
-        dayHeaderContent: getThaiChineseHeaderContent_,
-        dayCellClassNames: getThaiChineseDayCellClass_,
-        dayCellContent: getThaiChineseDayCellContent_,
+
+        // 🟢 4 ตัวเลือกสำคัญสไตล์จีน-ไทย:
+        dayHeaderContent: typeof getThaiChineseHeaderContent_ === 'function' ? getThaiChineseHeaderContent_ : undefined,
+        dayCellClassNames: typeof getThaiChineseDayCellClass_ === 'function' ? getThaiChineseDayCellClass_ : undefined,
+        dayCellContent: typeof getThaiChineseDayCellContent_ === 'function' ? getThaiChineseDayCellContent_ : undefined,
         datesSet: function(info) {
-          updateThaiChineseToolbarTitle_(calEl, info); // ใน loadFullCalendarView_ เปลี่ยน calEl เป็น el
-        },
-        // 🟢 เรนเดอร์การ์ดดีไซน์ใหม่
-        eventContent: renderModernCalendarEventChip_,
-        eventClick: function(info) {
-          var p = info.event.extendedProps;
-          if (p && p.BookingID) {
-            openBookingDetailModal(p.BookingID);
+          if (typeof updateThaiChineseToolbarTitle_ === 'function') {
+            updateThaiChineseToolbarTitle_(calEl, info);
           }
+        },
+
+        eventContent: renderModernCalendarEventChip_,
+        eventMouseEnter: showCalendarHoverTooltip,
+        eventMouseLeave: hideCalendarHoverTooltip,
+        eventClick: function(info) {
+          if (typeof hideCalendarHoverTooltip === 'function') hideCalendarHoverTooltip();
+          var p = info.event.extendedProps;
+          if (p && p.BookingID) openBookingDetailModal(p.BookingID);
         },
         dateClick: function(info) {
           var selectedDate = info.dateStr.substring(0, 10);
@@ -3456,9 +3486,7 @@ function loadDashboardCalendar_() {
           setTimeout(function() {
             handleDateSelectionChange(selectedDate);
             var fRoom = document.getElementById('dashCalendarRoomFilter');
-            if (fRoom && fRoom.value) {
-              selectRoomFromAvail(fRoom.value);
-            }
+            if (fRoom && fRoom.value) selectRoomFromAvail(fRoom.value);
           }, 160);
         }
       });
