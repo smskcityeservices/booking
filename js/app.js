@@ -2455,6 +2455,7 @@ function loadFullCalendarView_() {
         locale: 'th',
         initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
+        fixedWeekCount: false, // 🟢 ปรับให้แสดง 5 สัปดาห์ตามจริง (ไม่บังคับ 6 แถว)
         dayMaxEvents: 3,
         displayEventTime: false,
         slotMinTime: '06:00:00',
@@ -3434,6 +3435,7 @@ function loadDashboardCalendar_() {
         locale: 'th',
         initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
         height: 'auto',
+        fixedWeekCount: false, // 🟢 ปรับให้แสดง 5 สัปดาห์ตามจริง (ไม่บังคับ 6 แถว)
         dayMaxEvents: 3,
         displayEventTime: false,
         slotMinTime: '06:00:00',
