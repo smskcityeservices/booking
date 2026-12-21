@@ -3362,9 +3362,10 @@ function getThaiChineseDayCellContent_(arg) {
     subHtml = '<div class="tc-sub-line">' + escapeHtml(thLunar.text) + '</div>';
   }
 
+  // 🟢 เพิ่มคลาส is-today-cell เมื่อเป็นวันปัจจุบัน เพื่อเว้นระยะให้ป้ายไม่ทับตัวเลข
   return {
     html:
-      '<div class="tc-cell-head">' +
+      '<div class="tc-cell-head' + (isToday ? ' is-today-cell' : '') + '">' +
         (isToday ? '<span class="tc-today-tag">วันนี้</span>' : '') +
         '<div class="tc-num-row">' +
           '<span class="tc-date-num">' + dayNum + '</span>' +
