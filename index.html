@@ -2833,6 +2833,8 @@
               <div class="form-group">
                 <label>ลักษณะการประชุม</label>
                 <select id="bkMeetingType" class="form-control" onchange="onMeetingTypeChanged()">
+                  <!-- 🟢 ค่าเริ่มต้นเป็น "-" -->
+                  <option value="-" selected>-</option>
                   <option value="On-site">On-site (ประชุมในห้อง)</option>
                   <option value="Online">Online (ระบบออนไลน์)</option>
                   <option value="Hybrid">Hybrid (ผสมผสาน)</option>
