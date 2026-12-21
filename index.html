@@ -1931,6 +1931,339 @@
       color: var(--primary-deep) !important;
     }
     /* ========================================================================
+     * Calendar Style Switcher (โมเดิร์น / ปฏิทินแขวนจีน-ไทย)
+     * ====================================================================== */
+    .cal-style-switch {
+      display: inline-flex;
+      align-items: center;
+      background: #eef4fb;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .cal-style-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .cal-style-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 76, 129, 0.25);
+    }
+
+    .cal-style-btn[data-cal-style="thai-chinese"].active {
+      background: #b91c1c;
+      color: #fffdf8;
+      box-shadow: 0 1px 4px rgba(185, 28, 28, 0.3);
+    }
+
+    /* ========================================================================
+     * Traditional Thai-Chinese Wall Calendar Theme (.cal-style-thai-chinese)
+     * ====================================================================== */
+    .cal-style-thai-chinese {
+      background: #faf6ee !important;
+      border: 2px solid #2b2623 !important;
+      border-radius: 16px !important;
+      padding: 18px 18px 16px !important;
+      box-shadow: 0 8px 24px -8px rgba(43, 38, 35, 0.18) !important;
+    }
+
+    .cal-style-thai-chinese .fc {
+      --fc-border-color: #b8afa1;
+      --fc-today-bg-color: #fffdf8;
+      --fc-page-bg-color: #faf6ee;
+    }
+
+    /* Toolbar Header & Buttons */
+    .cal-style-thai-chinese .fc .fc-toolbar {
+      margin-bottom: 14px !important;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cal-style-thai-chinese .fc .fc-toolbar-title {
+      font-size: 24px !important;
+      font-weight: 800 !important;
+      color: #1c1917 !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      line-height: 1.2;
+    }
+
+    .tc-title-year {
+      color: #c81e1e;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tc-title-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: #57534e;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.2;
+      border-left: 1.5px solid #d6cec0;
+      padding-left: 8px;
+    }
+
+    .cal-style-thai-chinese .fc .fc-button {
+      background: #fffdf8 !important;
+      border: 1.5px solid #2b2623 !important;
+      color: #1c1917 !important;
+      border-radius: 999px !important;
+      font-weight: 700 !important;
+      font-size: 12.5px !important;
+      padding: 5px 13px !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-button:hover:not(:disabled) {
+      background: #f3ede0 !important;
+      color: #c81e1e !important;
+      border-color: #c81e1e !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-button-primary:not(:disabled).fc-button-active,
+    .cal-style-thai-chinese .fc .fc-button-primary:not(:disabled):active {
+      background: #c81e1e !important;
+      border-color: #c81e1e !important;
+      color: #ffffff !important;
+    }
+
+    /* Outer Grid & Borders */
+    .cal-style-thai-chinese .fc .fc-scrollgrid {
+      border: 1.5px solid #2b2623 !important;
+      border-radius: 10px !important;
+      overflow: hidden !important;
+      background: #fffdf8 !important;
+    }
+
+    /* Day-of-Week Header (ไทย + จีน) */
+    .cal-style-thai-chinese .fc .fc-col-header-cell {
+      background: #f3ede0 !important;
+      border-bottom: 1.5px solid #2b2623 !important;
+      padding: 8px 2px !important;
+    }
+
+    .tc-dow-head {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1b365d;
+    }
+
+    .tc-dow-cn {
+      font-size: 12.5px;
+      opacity: 0.9;
+    }
+
+    .cal-style-thai-chinese .fc-day-sun .tc-dow-head {
+      color: #c81e1e !important;
+    }
+
+    /* Day Cells */
+    .cal-style-thai-chinese .fc .fc-daygrid-day {
+      background: #fffdf8 !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-daygrid-day-frame {
+      min-height: 112px !important;
+      padding: 5px 6px 6px !important;
+      display: flex;
+      flex-direction: column;
+      background: transparent !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-daygrid-day-frame:hover {
+      background: #fef9ef !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-daygrid-day-top {
+      display: block !important;
+      flex-direction: row !important;
+      padding: 0 !important;
+      margin-bottom: 4px !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-daygrid-day-number {
+      display: block !important;
+      width: 100% !important;
+      padding: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      min-width: 0 !important;
+      height: auto !important;
+    }
+
+    /* Custom Cell Inner Layout */
+    .tc-cell-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      position: relative;
+      padding-top: 2px;
+    }
+
+    .tc-today-tag {
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      background: #c81e1e;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      line-height: 1.3;
+      letter-spacing: 0.01em;
+    }
+
+    .tc-num-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 30px;
+    }
+
+    .tc-date-num {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+      color: #1b365d;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .tc-holiday .tc-date-num,
+    .cal-style-thai-chinese .fc-day-sun .tc-date-num {
+      color: #c81e1e !important;
+    }
+
+    .tc-cn-day {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 9.5px;
+      line-height: 1.05;
+      font-weight: 700;
+      color: #57534e;
+      letter-spacing: -0.5px;
+      user-select: none;
+    }
+
+    .tc-sub-line {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #57534e;
+      margin-top: 2px;
+      text-align: center;
+      line-height: 1.2;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tc-sub-line.is-wanphra {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    .tc-sub-line.is-holiday {
+      color: #c81e1e;
+      font-weight: 700;
+    }
+
+    /* Today Red Frame (กรอบสีแดงรอบช่องวันนี้ตามแบบ) */
+    .cal-style-thai-chinese .fc .fc-day-today {
+      background: #fff8f6 !important;
+      box-shadow: inset 0 0 0 2.5px #c81e1e !important;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Past Days in Wall Calendar Style */
+    .cal-style-thai-chinese .fc .fc-day-past {
+      background-color: #f3eee3 !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-day-past .fc-daygrid-day-frame {
+      background-color: transparent !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-day-past .tc-date-num {
+      opacity: 0.58;
+    }
+
+    .cal-style-thai-chinese .fc .fc-day-past .tc-cn-day,
+    .cal-style-thai-chinese .fc .fc-day-past .tc-sub-line {
+      opacity: 0.65;
+    }
+
+    .cal-style-thai-chinese .fc .fc-day-other {
+      background-color: #efe9dc !important;
+    }
+
+    .cal-style-thai-chinese .fc .fc-day-other .tc-cell-head {
+      opacity: 0.32;
+    }
+
+    /* Event chips inside Thai-Chinese theme */
+    .cal-style-thai-chinese .fc-modern-chip {
+      border-radius: 5px !important;
+      padding: 2px 5px !important;
+    }
+
+    .cal-style-thai-chinese .fc-chip-header {
+      font-size: 10px !important;
+    }
+
+    .cal-style-thai-chinese .fc-chip-topic {
+      font-size: 11px !important;
+    }
+
+    @media (max-width: 768px) {
+      .cal-style-thai-chinese {
+        padding: 12px 10px !important;
+      }
+      .cal-style-thai-chinese .fc .fc-toolbar-title {
+        font-size: 19px !important;
+      }
+      .tc-date-num {
+        font-size: 18px;
+      }
+      .tc-cn-day {
+        font-size: 8px;
+      }
+      .tc-sub-line {
+        font-size: 9px;
+      }
+    }
+    /* ========================================================================
      * Calendar Event Hover Popover / Tooltip (กรอบพรีวิวรายละเอียดเมื่อชี้เมาส์)
      * ====================================================================== */
     .cal-hover-tooltip {
@@ -2179,6 +2512,14 @@
               </div>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div class="cal-style-switch" role="group" aria-label="สไตล์ปฏิทิน">
+                <button type="button" class="cal-style-btn active" data-cal-style="modern" onclick="setCalendarStyle('modern')">
+                  <i class="bi bi-grid-1x2"></i> โมเดิร์น
+                </button>
+                <button type="button" class="cal-style-btn" data-cal-style="thai-chinese" onclick="setCalendarStyle('thai-chinese')">
+                  <i class="bi bi-calendar-heart"></i> จีน-ไทย
+                </button>
+              </div>
               <select id="dashCalendarRoomFilter" class="form-control" style="width: 195px; min-height: 36px; padding: 6px 10px;" onchange="loadDashboardCalendar_()">
                 <option value="">ทุกห้องประชุม</option>
               </select>
@@ -2541,7 +2882,17 @@
 
           <!-- มุมมองที่ 2: FullCalendar (เดือน / สัปดาห์ / วัน / รายการ) -->
           <div id="fullCalendarWrap" style="display: none;">
-            <div id="calendarLegend" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;"></div>
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div id="calendarLegend" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 0;"></div>
+              <div class="cal-style-switch" role="group" aria-label="สไตล์ปฏิทิน">
+                <button type="button" class="cal-style-btn active" data-cal-style="modern" onclick="setCalendarStyle('modern')">
+                  <i class="bi bi-grid-1x2"></i> โมเดิร์น
+                </button>
+                <button type="button" class="cal-style-btn" data-cal-style="thai-chinese" onclick="setCalendarStyle('thai-chinese')">
+                  <i class="bi bi-calendar-heart"></i> จีน-ไทย
+                </button>
+              </div>
+            </div>
             <div id="fullCalendarEl" style="background: var(--surface); border-radius: 8px;"></div>
           </div>
         </div>
