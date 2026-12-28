@@ -2033,6 +2033,75 @@ function cancelMyBooking(bookingId) {
     }
   });
 }
+/* ==========================================================================
+ * Universal Pagination State & Controls Generator (หน้าละ 15 รายการ)
+ * ======================================================================== */
+var PAGE_SIZE_DEFAULT = 15;
+
+var PAGINATION_STATE = {
+  search: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
+  approval: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
+  adminApproval: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
+  adminAllBookings: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
+  adminUsers: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] }
+};
+
+/**
+ * ฟังก์ชันสร้างแถบปุ่มแบ่งหน้า (Pagination Bar) สไตล์ Civic Taste-Design
+ */
+function renderPaginationBar(containerId, stateKey, onPageChangeFnName) {
+  var container = document.getElementById(containerId);
+  if (!container) return;
+
+  var st = PAGINATION_STATE[stateKey];
+  if (!st || !st.list || st.list.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  var totalItems = st.list.length;
+  var totalPages = Math.ceil(totalItems / st.limit) || 1;
+  var curPage = Math.max(1, Math.min(st.page, totalPages));
+  st.page = curPage;
+
+  var startItem = (curPage - 1) * st.limit + 1;
+  var endItem = Math.min(curPage * st.limit, totalItems);
+
+  // สร้างปุ่มตัวเลขหน้าแบบฉลาด (ไม่ให้ล้นจอ)
+  var pageButtonsHtml = '';
+  pageButtonsHtml += '<button type="button" class="pg-btn" ' + (curPage === 1 ? 'disabled' : '') + ' onclick="' + onPageChangeFnName + '(' + (curPage - 1) + ')" title="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></button>';
+
+  var pageRange = [];
+  if (totalPages <= 7) {
+    for (var i = 1; i <= totalPages; i++) pageRange.push(i);
+  } else {
+    pageRange.push(1);
+    if (curPage > 3) pageRange.push('...');
+    var startRange = Math.max(2, curPage - 1);
+    var endRange = Math.min(totalPages - 1, curPage + 1);
+    for (var j = startRange; j <= endRange; j++) pageRange.push(j);
+    if (curPage < totalPages - 2) pageRange.push('...');
+    pageRange.push(totalPages);
+  }
+
+  pageRange.forEach(function(p) {
+    if (p === '...') {
+      pageButtonsHtml += '<span class="pg-ellipsis">&hellip;</span>';
+    } else {
+      pageButtonsHtml += '<button type="button" class="pg-btn ' + (p === curPage ? 'active' : '') + '" onclick="' + onPageChangeFnName + '(' + p + ')">' + p + '</button>';
+    }
+  });
+
+  pageButtonsHtml += '<button type="button" class="pg-btn" ' + (curPage === totalPages ? 'disabled' : '') + ' onclick="' + onPageChangeFnName + '(' + (curPage + 1) + ')" title="หน้าถัดไป"><i class="bi bi-chevron-right"></i></button>';
+
+  container.innerHTML = 
+    '<div class="pagination-info">' +
+      'แสดง <strong>' + startItem + '</strong> - <strong>' + endItem + '</strong> จากทั้งหมด <strong>' + totalItems + '</strong> รายการ (หน้า ' + curPage + '/' + totalPages + ')' +
+    '</div>' +
+    '<div class="pagination-btns">' +
+      pageButtonsHtml +
+    '</div>';
+}
 
 function runBookingSearch() {
   setLoading(true, 'กำลังค้นหา...');
@@ -2046,32 +2115,58 @@ function runBookingSearch() {
   callGas('searchBookings', STATE.token, filters)
     .then(function(res) {
       var list = res.data || [];
-      var tbody = document.getElementById('searchResultBody');
-      if (!tbody) return;
-
-      if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:16px;">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</td></tr>';
-        return;
-      }
-
-      var html = '';
-      list.forEach(function(b) {
-        var thaiDate = formatDisplayDateThai(b.Date);
-        html += '<tr>' +
-          '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
-          '<td>' + escapeHtml(thaiDate) + '</td>' +
-          '<td>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</td>' +
-          '<td>' + escapeHtml(b.RoomName) + '</td>' +
-          '<td>' + escapeHtml(b.Topic) + '</td>' +
-          '<td>' + escapeHtml(b.BookerName) + '<br><small style="color:var(--muted);">' + escapeHtml(b.Department) + '</small></td>' +
-          '<td>' + statusBadge(b.EffectiveStatus || b.Status) + '</td>' +
-          '<td><button class="btn btn-outline btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-eye"></i></button></td>' +
-          '</tr>';
-      });
-      tbody.innerHTML = html;
+      PAGINATION_STATE.search.list = list;
+      PAGINATION_STATE.search.page = 1;
+      renderSearchTablePage(1);
     })
     .catch(function(err) { showToast(err.message, 'error'); })
     .finally(function() { setLoading(false); });
+}
+
+function renderSearchTablePage(targetPage) {
+  PAGINATION_STATE.search.page = targetPage;
+  var st = PAGINATION_STATE.search;
+  var tbody = document.getElementById('searchResultBody');
+  if (!tbody) return;
+
+  if (!st.list || st.list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</td></tr>';
+    renderPaginationBar('searchPagination', 'search', 'renderSearchTablePage');
+    return;
+  }
+
+  var startIndex = (targetPage - 1) * st.limit;
+  var pageItems = st.list.slice(startIndex, startIndex + st.limit);
+
+  var html = '';
+  pageItems.forEach(function(b) {
+    var thaiDate = formatDisplayDateThai(b.Date);
+    html += '<tr>' +
+      '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
+      '<td>' + escapeHtml(thaiDate) + '</td>' +
+      '<td>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</td>' +
+      '<td>' + escapeHtml(b.RoomName) + '</td>' +
+      '<td>' + escapeHtml(b.Topic) + '</td>' +
+      '<td>' + escapeHtml(b.BookerName) + '<br><small style="color:var(--muted);">' + escapeHtml(b.Department) + '</small></td>' +
+      '<td>' + statusBadge(b.EffectiveStatus || b.Status) + '</td>' +
+      '<td><button type="button" class="btn btn-outline btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button></td>' +
+      '</tr>';
+  });
+  tbody.innerHTML = html;
+
+  renderPaginationBar('searchPagination', 'search', 'renderSearchTablePage');
+}
+
+function resetBookingSearch() {
+  document.getElementById('searchQuery').value = '';
+  document.getElementById('searchRoom').value = '';
+  var sd = document.getElementById('searchDate');
+  if (sd) {
+    sd.value = '';
+    if (sd._flatpickr) sd._flatpickr.clear();
+  }
+  document.getElementById('searchStatus').value = '';
+  runBookingSearch();
 }
 
 function resetBookingSearch() {
@@ -3868,37 +3963,9 @@ function loadApprovalViewData() {
         roomFilter.value = curVal;
       }
 
-      renderApprovalTable(list);
+      filterApprovalTable();
     })
     .catch(function(err) { showToast(err.message, 'error'); });
-}
-
-function renderApprovalTable(list) {
-  var tbody = document.getElementById('standaloneApprovalBody');
-  if (!tbody) return;
-
-  if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;"><i class="bi bi-check-circle" style="font-size:24px; color:#16a34a;"></i><br>ไม่พบรายการจองที่รอการอนุมัติ</td></tr>';
-    return;
-  }
-
-  var html = '';
-  list.forEach(function(b) {
-    var thaiDate = formatDisplayDateThai(b.Date);
-    html += '<tr>' +
-      '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
-      '<td>' + escapeHtml(thaiDate) + '<br><small>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + ' น.</small></td>' +
-      '<td>' + escapeHtml(b.RoomName) + '</td>' +
-      '<td>' + escapeHtml(b.Topic) + '</td>' +
-      '<td>' + escapeHtml(b.BookerName) + '<br><small style="color:var(--muted);">' + escapeHtml(b.Department) + '</small></td>' +
-      '<td>' + b.Participants + ' คน</td>' +
-      '<td style="white-space:nowrap;">' +
-        '<button class="btn btn-success btn-sm" onclick="approveFromView(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-check-lg"></i> อนุมัติ</button> ' +
-        '<button class="btn btn-danger btn-sm" onclick="rejectFromView(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-x-lg"></i> ไม่อนุมัติ</button> ' +
-        '<button class="btn btn-light btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-eye"></i></button>' +
-      '</td></tr>';
-  });
-  tbody.innerHTML = html;
 }
 
 function filterApprovalTable() {
@@ -3920,7 +3987,45 @@ function filterApprovalTable() {
     return true;
   });
 
-  renderApprovalTable(filtered);
+  PAGINATION_STATE.approval.list = filtered;
+  PAGINATION_STATE.approval.page = 1;
+  renderApprovalTablePage(1);
+}
+
+function renderApprovalTablePage(targetPage) {
+  PAGINATION_STATE.approval.page = targetPage;
+  var st = PAGINATION_STATE.approval;
+  var tbody = document.getElementById('standaloneApprovalBody');
+  if (!tbody) return;
+
+  if (!st.list || st.list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:24px;"><i class="bi bi-check-circle" style="font-size:24px; color:#16a34a;"></i><br>ไม่พบรายการจองที่รอการอนุมัติ</td></tr>';
+    renderPaginationBar('approvalPagination', 'approval', 'renderApprovalTablePage');
+    return;
+  }
+
+  var startIndex = (targetPage - 1) * st.limit;
+  var pageItems = st.list.slice(startIndex, startIndex + st.limit);
+
+  var html = '';
+  pageItems.forEach(function(b) {
+    var thaiDate = formatDisplayDateThai(b.Date);
+    html += '<tr>' +
+      '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
+      '<td>' + escapeHtml(thaiDate) + '<br><small>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + ' น.</small></td>' +
+      '<td>' + escapeHtml(b.RoomName) + '</td>' +
+      '<td>' + escapeHtml(b.Topic) + '</td>' +
+      '<td>' + escapeHtml(b.BookerName) + '<br><small style="color:var(--muted);">' + escapeHtml(b.Department) + '</small></td>' +
+      '<td>' + b.Participants + ' คน</td>' +
+      '<td style="white-space:nowrap;">' +
+        '<button type="button" class="btn btn-success btn-sm" onclick="approveFromView(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-check-lg"></i> อนุมัติ</button> ' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="rejectFromView(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-x-lg"></i> ไม่อนุมัติ</button> ' +
+        '<button type="button" class="btn btn-light btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-eye"></i></button>' +
+      '</td></tr>';
+  });
+  tbody.innerHTML = html;
+
+  renderPaginationBar('approvalPagination', 'approval', 'renderApprovalTablePage');
 }
 
 function approveFromView(bookingId) {
@@ -4114,48 +4219,82 @@ function setSelectValue(elementId, val, defaultVal) {
       var pending = list.filter(function(b) { return b.Status === 'รออนุมัติ'; });
       updatePendingBadgeCount(pending.length);
 
-      var appBody = document.getElementById('adminApprovalBody');
-      if (appBody) {
-        if (pending.length === 0) {
-          appBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px;">ไม่มีรายการรออนุมัติ</td></tr>';
-        } else {
-          var htmlA = '';
-          pending.forEach(function(b) {
-            htmlA += '<tr>' +
-              '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
-              '<td>' + escapeHtml(formatDisplayDateThai(b.Date)) + '<br><small>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</small></td>' +
-              '<td>' + escapeHtml(b.RoomName) + '</td>' +
-              '<td>' + escapeHtml(b.Topic) + '</td>' +
-              '<td>' + escapeHtml(b.BookerName) + '<br><small>' + escapeHtml(b.Department) + '</small></td>' +
-              '<td>' + b.Participants + '</td>' +
-              '<td style="white-space:nowrap;">' +
-              '<button class="btn btn-success btn-sm" onclick="changeBookingStatus(\'' + escapeHtml(b.BookingID) + '\',\'อนุมัติ\')"><i class="bi bi-check-lg"></i> อนุมัติ</button> ' +
-              '<button class="btn btn-danger btn-sm" onclick="rejectBookingPrompt(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-x-lg"></i> ไม่อนุมัติ</button> ' +
-              '<button class="btn btn-light btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-eye"></i></button>' +
-              '</td></tr>';
-          });
-          appBody.innerHTML = htmlA;
-        }
-      }
+      // 1. ตารางรออนุมัติของ Admin (หน้าละ 15 รายการ)
+      PAGINATION_STATE.adminApproval.list = pending;
+      renderAdminApprovalTablePage(1);
 
-      var allBody = document.getElementById('adminAllBookingsBody');
-      if (allBody) {
-        var htmlAll = '';
-        list.forEach(function(b) {
-          htmlAll += '<tr>' +
-            '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
-            '<td>' + escapeHtml(formatDisplayDateThai(b.Date)) + ' ' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</td>' +
-            '<td>' + escapeHtml(b.RoomName) + '</td>' +
-            '<td>' + escapeHtml(b.Topic) + '</td>' +
-            '<td>' + escapeHtml(b.BookerName) + '</td>' +
-            '<td>' + statusBadge(b.EffectiveStatus || b.Status) + '</td>' +
-            '<td><select style="width:130px; padding:4px 8px;" onchange="if(this.value){ changeBookingStatus(\'' + escapeHtml(b.BookingID) + '\', this.value); this.value=\'\'; }">' +
-            '<option value="">-- เปลี่ยนสถานะ --</option><option value="อนุมัติ">อนุมัติ</option><option value="ไม่อนุมัติ">ไม่อนุมัติ</option><option value="ยกเลิก">ยกเลิก</option><option value="เสร็จสิ้น">เสร็จสิ้น</option><option value="รออนุมัติ">รออนุมัติ</option></select></td></tr>';
-        });
-        allBody.innerHTML = htmlAll;
-      }
+      // 2. ตารางรายการจองทั้งหมดของ Admin (หน้าละ 15 รายการ)
+      PAGINATION_STATE.adminAllBookings.list = list;
+      renderAdminAllBookingsTablePage(1);
     })
     .catch(function(err) { showToast(err.message, 'error'); });
+}
+
+function renderAdminApprovalTablePage(targetPage) {
+  PAGINATION_STATE.adminApproval.page = targetPage;
+  var st = PAGINATION_STATE.adminApproval;
+  var appBody = document.getElementById('adminApprovalBody');
+  if (!appBody) return;
+
+  if (!st.list || st.list.length === 0) {
+    appBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px;">ไม่มีรายการรออนุมัติ</td></tr>';
+    renderPaginationBar('adminApprovalPagination', 'adminApproval', 'renderAdminApprovalTablePage');
+    return;
+  }
+
+  var startIndex = (targetPage - 1) * st.limit;
+  var pageItems = st.list.slice(startIndex, startIndex + st.limit);
+
+  var htmlA = '';
+  pageItems.forEach(function(b) {
+    htmlA += '<tr>' +
+      '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
+      '<td>' + escapeHtml(formatDisplayDateThai(b.Date)) + '<br><small>' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</small></td>' +
+      '<td>' + escapeHtml(b.RoomName) + '</td>' +
+      '<td>' + escapeHtml(b.Topic) + '</td>' +
+      '<td>' + escapeHtml(b.BookerName) + '<br><small>' + escapeHtml(b.Department) + '</small></td>' +
+      '<td>' + b.Participants + '</td>' +
+      '<td style="white-space:nowrap;">' +
+      '<button type="button" class="btn btn-success btn-sm" onclick="changeBookingStatus(\'' + escapeHtml(b.BookingID) + '\',\'อนุมัติ\')"><i class="bi bi-check-lg"></i> อนุมัติ</button> ' +
+      '<button type="button" class="btn btn-danger btn-sm" onclick="rejectBookingPrompt(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-x-lg"></i> ไม่อนุมัติ</button> ' +
+      '<button type="button" class="btn btn-light btn-sm" onclick="openBookingDetailModal(\'' + escapeHtml(b.BookingID) + '\')"><i class="bi bi-eye"></i></button>' +
+      '</td></tr>';
+  });
+  appBody.innerHTML = htmlA;
+
+  renderPaginationBar('adminApprovalPagination', 'adminApproval', 'renderAdminApprovalTablePage');
+}
+
+function renderAdminAllBookingsTablePage(targetPage) {
+  PAGINATION_STATE.adminAllBookings.page = targetPage;
+  var st = PAGINATION_STATE.adminAllBookings;
+  var allBody = document.getElementById('adminAllBookingsBody');
+  if (!allBody) return;
+
+  if (!st.list || st.list.length === 0) {
+    allBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px;">ไม่พบรายการจอง</td></tr>';
+    renderPaginationBar('adminAllBookingsPagination', 'adminAllBookings', 'renderAdminAllBookingsTablePage');
+    return;
+  }
+
+  var startIndex = (targetPage - 1) * st.limit;
+  var pageItems = st.list.slice(startIndex, startIndex + st.limit);
+
+  var htmlAll = '';
+  pageItems.forEach(function(b) {
+    htmlAll += '<tr>' +
+      '<td><strong>' + escapeHtml(b.BookingID) + '</strong></td>' +
+      '<td>' + escapeHtml(formatDisplayDateThai(b.Date)) + ' ' + escapeHtml(b.StartTime) + '–' + escapeHtml(b.EndTime) + '</td>' +
+      '<td>' + escapeHtml(b.RoomName) + '</td>' +
+      '<td>' + escapeHtml(b.Topic) + '</td>' +
+      '<td>' + escapeHtml(b.BookerName) + '</td>' +
+      '<td>' + statusBadge(b.EffectiveStatus || b.Status) + '</td>' +
+      '<td><select class="form-control" style="width:130px; min-height:32px; padding:3px 8px; font-size:12.5px;" onchange="if(this.value){ changeBookingStatus(\'' + escapeHtml(b.BookingID) + '\', this.value); this.value=\'\'; }">' +
+      '<option value="">-- เปลี่ยนสถานะ --</option><option value="อนุมัติ">อนุมัติ</option><option value="ไม่อนุมัติ">ไม่อนุมัติ</option><option value="ยกเลิก">ยกเลิก</option><option value="เสร็จสิ้น">เสร็จสิ้น</option><option value="รออนุมัติ">รออนุมัติ</option></select></td></tr>';
+  });
+  allBody.innerHTML = htmlAll;
+
+  renderPaginationBar('adminAllBookingsPagination', 'adminAllBookings', 'renderAdminAllBookingsTablePage');
 }
 
 function changeBookingStatus(bookingId, newStatus, remark) {
@@ -4341,41 +4480,54 @@ function loadAdminUsers() {
       var pendingCount = list.filter(function(x) { return String(x.Status || '').trim() === 'รออนุมัติ'; }).length;
       updateAdminPendingBadge(pendingCount);
 
-      var tbody = document.getElementById('adminUsersBody');
-      if (!tbody) return;
-
-      if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px;">ไม่พบข้อมูลผู้ใช้งาน</td></tr>';
-        return;
-      }
-
-      var html = '';
-      list.forEach(function(u) {
-        var st = String(u.Status || '').trim();
-        var isPending = (st === 'รออนุมัติ');
-        var badgeCls = isPending ? 'badge-pending' : (st === 'ไม่อนุมัติ' ? 'badge-rejected' : (st === 'Inactive' ? 'badge-cancelled' : 'badge-approved'));
-        var statusBadgeHtml = '<span class="badge ' + badgeCls + '">' + escapeHtml(st) + '</span>';
-
-        var actionPendingBtns = isPending
-          ? '<button class="btn btn-success btn-sm" onclick="approveUserAccount(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-check-lg"></i> อนุมัติ</button> ' +
-            '<button class="btn btn-danger btn-sm" onclick="rejectUserAccount(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-x-lg"></i> ปฏิเสธ</button> '
-          : '';
-
-        html += '<tr>' +
-          '<td>' + escapeHtml(u.Email) + '</td>' +
-          '<td>' + escapeHtml(u.Name) + (u.Phone ? '<br><small style="color:var(--muted);"><i class="bi bi-telephone"></i> ' + escapeHtml(u.Phone) + '</small>' : '') + '</td>' +
-          '<td>' + escapeHtml(u.Department || '-') + '</td>' +
-          '<td><span class="badge badge-completed">' + escapeHtml(u.Role) + '</span></td>' +
-          '<td>' + statusBadgeHtml + '</td>' +
-          '<td style="white-space:nowrap;">' +
-            actionPendingBtns +
-            '<button class="btn btn-outline btn-sm" onclick="openUserModal(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-pencil"></i></button> ' +
-            '<button class="btn btn-danger btn-sm" onclick="removeUser(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-trash"></i></button>' +
-          '</td></tr>';
-      });
-      tbody.innerHTML = html;
+      PAGINATION_STATE.adminUsers.list = list;
+      renderAdminUsersTablePage(1);
     })
     .catch(function(err) { showToast(err.message, 'error'); });
+}
+
+function renderAdminUsersTablePage(targetPage) {
+  PAGINATION_STATE.adminUsers.page = targetPage;
+  var st = PAGINATION_STATE.adminUsers;
+  var tbody = document.getElementById('adminUsersBody');
+  if (!tbody) return;
+
+  if (!st.list || st.list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px;">ไม่พบข้อมูลผู้ใช้งาน</td></tr>';
+    renderPaginationBar('adminUsersPagination', 'adminUsers', 'renderAdminUsersTablePage');
+    return;
+  }
+
+  var startIndex = (targetPage - 1) * st.limit;
+  var pageItems = st.list.slice(startIndex, startIndex + st.limit);
+
+  var html = '';
+  pageItems.forEach(function(u) {
+    var stat = String(u.Status || '').trim();
+    var isPending = (stat === 'รออนุมัติ');
+    var badgeCls = isPending ? 'badge-pending' : (stat === 'ไม่อนุมัติ' ? 'badge-rejected' : (stat === 'Inactive' ? 'badge-cancelled' : 'badge-approved'));
+    var statusBadgeHtml = '<span class="badge ' + badgeCls + '">' + escapeHtml(stat) + '</span>';
+
+    var actionPendingBtns = isPending
+      ? '<button type="button" class="btn btn-success btn-sm" onclick="approveUserAccount(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-check-lg"></i> อนุมัติ</button> ' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="rejectUserAccount(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-x-lg"></i> ปฏิเสธ</button> '
+      : '';
+
+    html += '<tr>' +
+      '<td>' + escapeHtml(u.Email) + '</td>' +
+      '<td>' + escapeHtml(u.Name) + (u.Phone ? '<br><small style="color:var(--muted);"><i class="bi bi-telephone"></i> ' + escapeHtml(u.Phone) + '</small>' : '') + '</td>' +
+      '<td>' + escapeHtml(u.Department || '-') + '</td>' +
+      '<td><span class="badge badge-completed">' + escapeHtml(u.Role) + '</span></td>' +
+      '<td>' + statusBadgeHtml + '</td>' +
+      '<td style="white-space:nowrap;">' +
+        actionPendingBtns +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="openUserModal(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-pencil"></i></button> ' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="removeUser(\'' + escapeHtml(u.Email) + '\')"><i class="bi bi-trash"></i></button>' +
+      '</td></tr>';
+  });
+  tbody.innerHTML = html;
+
+  renderPaginationBar('adminUsersPagination', 'adminUsers', 'renderAdminUsersTablePage');
 }
 
 function approveUserAccount(email) {
