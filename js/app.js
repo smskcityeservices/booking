@@ -2043,7 +2043,8 @@ var PAGINATION_STATE = {
   approval: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
   adminApproval: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
   adminAllBookings: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
-  adminUsers: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] }
+  adminUsers: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] },
+  adminAudit: { page: 1, limit: PAGE_SIZE_DEFAULT, list: [] }
 };
 
 /**
@@ -5864,25 +5865,134 @@ function executeDatabaseRestore(secretCode) {
       setLoading(false);
     });
 }
+/* ==========================================================================
+ * Admin Audit Log Controller (Live Search, Filters & Pagination 15 Items)
+ * ======================================================================== */
+var windowAdminAuditCache = []; // ตัวแปรเก็บข้อมูลสำหรับ Live Search
+
 function loadAdminAudit() {
-  callGas('getAuditLogs', STATE.token, 100)
+  setLoading(true, 'กำลังโหลดประวัติระบบ...');
+  // ดึง 500 รายการล่าสุดเพื่อความครอบคลุมในการแบ่งหน้า
+  callGas('getAuditLogs', STATE.token, 500)
     .then(function(res) {
       var list = res.data || [];
-      var tbody = document.getElementById('adminAuditBody');
-      if (!tbody) return;
-
-      var html = '';
-      list.forEach(function(l) {
-        html += '<tr>' +
-          '<td style="white-space:nowrap;">' + escapeHtml(l.Timestamp) + '</td>' +
-          '<td>' + escapeHtml(l.UserEmail) + '</td>' +
-          '<td>' + escapeHtml(l.Role) + '</td>' +
-          '<td><strong>' + escapeHtml(l.Action) + '</strong></td>' +
-          '<td>' + escapeHtml(l.TargetID) + '</td>' +
-          '<td>' + escapeHtml(l.Details) + '</td>' +
-          '</tr>';
-      });
-      tbody.innerHTML = html;
+      windowAdminAuditCache = list;
+      filterAdminAuditTable();
     })
-    .catch(function(err) { showToast(err.message, 'error'); });
+    .catch(function(err) { showToast(err.message, 'error'); })
+    .finally(function() { setLoading(false); });
+}
+
+function filterAdminAuditTable() {
+  var qEl = document.getElementById('adminAuditSearchQuery');
+  var roleEl = document.getElementById('adminAuditRoleFilter');
+  var actionEl = document.getElementById('adminAuditActionFilter');
+  var dateEl = document.getElementById('adminAuditDateFilter');
+
+  var query = qEl ? qEl.value.toLowerCase().trim() : '';
+  var roleFilter = roleEl ? roleEl.value.trim() : '';
+  var actionFilter = actionEl ? actionEl.value.trim() : '';
+  var dateFilter = dateEl ? dateEl.value.trim() : '';
+
+  var filtered = windowAdminAuditCache.filter(function(l) {
+    // กรองตามสิทธิ์ (Role)
+    if (roleFilter && String(l.Role || '').trim().toLowerCase() !== roleFilter.toLowerCase()) {
+      return false;
+    }
+
+    // กรองตามการกระทำ (Action)
+    if (actionFilter) {
+      var actionStr = String(l.Action || '').toUpperCase();
+      if (actionStr.indexOf(actionFilter.toUpperCase()) === -1) {
+        return false;
+      }
+    }
+
+    // กรองตามวันที่ (เปรียบเทียบ YYYY-MM-DD จาก Timestamp)
+    if (dateFilter) {
+      var stamp = String(l.Timestamp || '').substring(0, 10);
+      if (stamp !== dateFilter) {
+        return false;
+      }
+    }
+
+    // ค้นหาตามคำ (อีเมล, TargetID, รายละเอียด, การกระทำ)
+    if (query) {
+      var textMatch = [
+        l.UserEmail, l.TargetID, l.Details, l.Action, l.Role
+      ].join(' ').toLowerCase();
+      if (textMatch.indexOf(query) === -1) return false;
+    }
+
+    return true;
+  });
+
+  PAGINATION_STATE.adminAudit.list = filtered;
+  renderAdminAuditTablePage(1);
+}
+
+function resetAdminAuditFilter() {
+  var qEl = document.getElementById('adminAuditSearchQuery');
+  var roleEl = document.getElementById('adminAuditRoleFilter');
+  var actionEl = document.getElementById('adminAuditActionFilter');
+  var dateEl = document.getElementById('adminAuditDateFilter');
+
+  if (qEl) qEl.value = '';
+  if (roleEl) roleEl.value = '';
+  if (actionEl) actionEl.value = '';
+  if (dateEl) dateEl.value = '';
+
+  filterAdminAuditTable();
+}
+
+function renderAdminAuditTablePage(targetPage) {
+  PAGINATION_STATE.adminAudit.page = targetPage;
+  var st = PAGINATION_STATE.adminAudit;
+  var tbody = document.getElementById('adminAuditBody');
+  if (!tbody) return;
+
+  if (!st.list || st.list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:24px;"><i class="bi bi-shield-x" style="font-size:24px; color:#94a3b8; display:block; margin-bottom:6px;"></i>ไม่พบบันทึกประวัติที่ตรงกับเงื่อนไข</td></tr>';
+    renderPaginationBar('adminAuditPagination', 'adminAudit', 'renderAdminAuditTablePage');
+    return;
+  }
+
+  var startIndex = (targetPage - 1) * st.limit;
+  var pageItems = st.list.slice(startIndex, startIndex + st.limit);
+
+  var html = '';
+  pageItems.forEach(function(l) {
+    // กำหนดสีและสไตล์ของ Badge ตาม Action เพื่อให้อ่านง่าย
+    var act = String(l.Action || '').toUpperCase();
+    var actBadgeStyle = 'background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;';
+    
+    if (act.indexOf('LOGIN') !== -1 || act.indexOf('REGISTER') !== -1) {
+      actBadgeStyle = 'background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;';
+    } else if (act.indexOf('APPROVE') !== -1) {
+      actBadgeStyle = 'background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;';
+    } else if (act.indexOf('REJECT') !== -1 || act.indexOf('DELETE') !== -1) {
+      actBadgeStyle = 'background:#fee2e2; color:#991b1b; border:1px solid #fecaca;';
+    } else if (act.indexOf('CANCEL') !== -1) {
+      actBadgeStyle = 'background:#fef3c7; color:#92400e; border:1px solid #fde68a;';
+    } else if (act.indexOf('EDIT') !== -1 || act.indexOf('UPDATE') !== -1) {
+      actBadgeStyle = 'background:#ffedd5; color:#c2410c; border:1px solid #fed7aa;';
+    } else if (act.indexOf('BACKUP') !== -1 || act.indexOf('RESTORE') !== -1 || act.indexOf('ARCHIVE') !== -1) {
+      actBadgeStyle = 'background:#ede9fe; color:#6d28d9; border:1px solid #ddd6fe;';
+    }
+
+    // ป้ายสิทธิ์ Role
+    var roleBadge = '<span class="role-badge ' + escapeHtml(l.Role || 'User') + '">' + escapeHtml(l.Role || 'User') + '</span>';
+
+    html += '<tr>' +
+      '<td style="white-space:nowrap; font-variant-numeric:tabular-nums; font-size:12.5px; color:var(--ink);">' + escapeHtml(l.Timestamp) + '</td>' +
+      '<td><span style="font-weight:600; color:var(--ink);">' + escapeHtml(l.UserEmail) + '</span></td>' +
+      '<td style="text-align:center;">' + roleBadge + '</td>' +
+      '<td><span class="badge" style="' + actBadgeStyle + ' font-size:11px; padding:3px 8px; font-weight:700;">' + escapeHtml(l.Action) + '</span></td>' +
+      '<td><code style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:12px; color:var(--primary); font-weight:600;">' + escapeHtml(l.TargetID) + '</code></td>' +
+      '<td><div style="max-width:340px; font-size:13px; line-height:1.45; color:var(--ink-secondary);">' + escapeHtml(l.Details) + '</div></td>' +
+      '</tr>';
+  });
+
+  tbody.innerHTML = html;
+  renderPaginationBar('adminAuditPagination', 'adminAudit', 'renderAdminAuditTablePage');
 }
