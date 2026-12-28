@@ -3306,79 +3306,15 @@
           </div>
         </div>
 
-        <!-- Tab 6: Audit Log (ปรับปรุงใหม่: Live Search + ตัวกรองสิทธิ์/การกระทำ/วันที่ + แบ่งหน้า 15 รายการ) -->
         <div class="tab-panel" id="admin-tab-audit" style="display: none;">
           <div class="card">
-            <div class="card-header" style="flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
-              <div>
-                <div class="card-title">
-                  <i class="bi bi-shield-check" style="color: var(--primary);"></i> ประวัติการใช้งานระบบ (Audit Log)
-                </div>
-                <div style="font-size: 13px; color: var(--muted); margin-top: 2px;">
-                  ตรวจสอบบันทึกความปลอดภัย ประวัติการเข้าสู่ระบบ การอนุมัติ และการแก้ไขข้อมูลย้อนหลัง
-                </div>
-              </div>
-              <button type="button" class="btn btn-outline btn-sm" onclick="loadAdminAudit()">
-                <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
-              </button>
-            </div>
-
-            <!-- แถบเครื่องมือ Live Search & ตัวกรอง Audit Log -->
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; background: var(--surface-subtle); padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-              <div style="flex: 2; min-width: 220px;">
-                <input type="text" id="adminAuditSearchQuery" class="form-control" style="min-height: 38px;" placeholder="🔍 ค้นหา (อีเมล, TargetID, รายละเอียด)..." oninput="filterAdminAuditTable()">
-              </div>
-              <div style="flex: 1; min-width: 140px;">
-                <select id="adminAuditRoleFilter" class="form-control" style="min-height: 38px;" onchange="filterAdminAuditTable()">
-                  <option value="">ทุกสิทธิ์ (Role)</option>
-                  <option value="Admin">Admin</option>
-                  <option value="Approver">Approver</option>
-                  <option value="User">User</option>
-                  <option value="System">System</option>
-                </select>
-              </div>
-              <div style="flex: 1.2; min-width: 160px;">
-                <select id="adminAuditActionFilter" class="form-control" style="min-height: 38px;" onchange="filterAdminAuditTable()">
-                  <option value="">ทุกการกระทำ (Action)</option>
-                  <option value="LOGIN">LOGIN (เข้าสู่ระบบ)</option>
-                  <option value="APPROVE">APPROVE (อนุมัติ)</option>
-                  <option value="REJECT">REJECT (ไม่อนุมัติ)</option>
-                  <option value="CANCEL">CANCEL (ยกเลิก)</option>
-                  <option value="CREATE">CREATE / REGISTER (สร้างใหม่)</option>
-                  <option value="EDIT">EDIT / UPDATE (แก้ไข)</option>
-                  <option value="DELETE">DELETE (ลบข้อมูล)</option>
-                  <option value="BACKUP">BACKUP / RESTORE (สำรอง/กู้คืน)</option>
-                </select>
-              </div>
-              <div style="flex: 1; min-width: 140px;">
-                <input type="date" id="adminAuditDateFilter" class="form-control" style="min-height: 38px;" onchange="filterAdminAuditTable()" title="กรองตามวันที่ทำรายการ">
-              </div>
-              <div>
-                <button type="button" class="btn btn-light btn-sm" style="min-height: 38px; padding: 0 14px;" onclick="resetAdminAuditFilter()" title="ล้างการค้นหา">
-                  <i class="bi bi-eraser"></i> ล้างตัวกรอง
-                </button>
-              </div>
-            </div>
-
-            <!-- ตารางแสดงผล Audit Log -->
+            <div class="card-header"><div class="card-title"><i class="bi bi-shield-check"></i> ประวัติการใช้งานระบบ (Audit Log)</div><button type="button" class="btn btn-outline btn-sm" onclick="loadAdminAudit()"><i class="bi bi-arrow-clockwise"></i></button></div>
             <div class="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th style="width: 160px;">เวลาทำรายการ</th>
-                    <th style="width: 200px;">ผู้ใช้งาน</th>
-                    <th style="width: 90px; text-align: center;">สิทธิ์</th>
-                    <th style="width: 140px;">การกระทำ</th>
-                    <th style="width: 160px;">เป้าหมาย (Target)</th>
-                    <th>รายละเอียดการดำเนินการ</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>เวลา</th><th>ผู้ใช้งาน</th><th>สิทธิ์</th><th>การกระทำ</th><th>เป้าหมาย</th><th>รายละเอียด</th></tr></thead>
                 <tbody id="adminAuditBody"></tbody>
               </table>
             </div>
-
-            <!-- แถบแบ่งหน้า Audit Log (15 รายการ/หน้า) -->
-            <div id="adminAuditPagination" class="pagination-bar"></div>
           </div>
         </div>
         <!-- Tab 7: Backup & Restore (.xlsx) -->
