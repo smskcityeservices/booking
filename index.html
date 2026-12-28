@@ -2527,6 +2527,110 @@
       color: var(--muted);
       font-weight: 700;
     }
+    /* ========================================================================
+     * Booking Detail Modal Loading Effect (Skeleton Shimmer + Top Progress)
+     * ====================================================================== */
+    @keyframes detailModalShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .detail-load-wrap {
+      padding: 4px 0 6px;
+    }
+
+    .detail-load-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .detail-load-bar {
+      width: 100%;
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .detail-load-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 42%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--teal));
+      animation: progressSlide 1.25s ease-in-out infinite;
+    }
+
+    .detail-sk {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%);
+      background-size: 400% 100%;
+      animation: detailModalShimmer 1.35s ease infinite;
+      border-radius: 6px;
+    }
+
+    .detail-sk-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-sk-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 7px 0;
+    }
+
+    .detail-sk-label {
+      width: 105px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .detail-sk-val {
+      height: 14px;
+      flex-grow: 1;
+    }
+
+    .detail-sk-btn {
+      width: 240px;
+      max-width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      margin: 18px auto 14px;
+    }
+
+    .detail-sk-qr-box {
+      padding: 16px;
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .detail-sk-qr {
+      width: 125px;
+      height: 125px;
+      border-radius: 8px;
+    }
+
+    .detail-content-fade {
+      animation: viewFadeIn 0.22s var(--ease-spring);
+    }
   </style>
 </head>
 <body>
