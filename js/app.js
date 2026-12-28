@@ -2953,7 +2953,7 @@ function loadFullCalendarView_() {
   setLoading(true, 'กำลังโหลดตารางการใช้ห้องประชุม...');
   callGas('getCalendarBookings', roomId)
     .then(function(res) {
-      var events = res.data || [];
+      var events = normalizeCalendarEvents_(res.data || []);
       var el = document.getElementById('fullCalendarEl');
       if (!el) return;
 
@@ -3942,6 +3942,62 @@ function updateThaiChineseToolbarTitle_(containerEl, info) {
 /* ==========================================================================
  * Dashboard Top Calendar Component (ปฏิทินแสดงรายการจองและจองด่วน)
  * ======================================================================== */
+/**
+ * ตรวจสอบและ Normalize รายการ Event ก่อนส่งเข้า FullCalendar ป้องกัน Event หาย
+ */
+function normalizeCalendarEvents_(rawEvents) {
+  if (!Array.isArray(rawEvents)) return [];
+  var roomColorById = {};
+  var roomColorByName = {};
+  (STATE.rooms || []).forEach(function(r) {
+    var col = String(r.Color || '#0f4c81').trim() || '#0f4c81';
+    if (r.RoomID) roomColorById[String(r.RoomID).trim()] = col;
+    if (r.RoomName) roomColorByName[String(r.RoomName).trim()] = col;
+  });
+
+  var out = [];
+  rawEvents.forEach(function(ev) {
+    if (!ev || !ev.start) return;
+    var p = ev.extendedProps || {};
+    var startStr = String(ev.start).trim();
+    var endStr = ev.end ? String(ev.end).trim() : '';
+
+    // ดึง YYYY-MM-DD
+    var dMatch = startStr.match(/^(\d{4}-\d{2}-\d{2})/);
+    var cleanDate = dMatch ? dMatch[1] : '';
+    if (!cleanDate) return;
+
+    // บังคับ HH:mm 2 หลักเสมอ
+    var sTime = extractCleanTime(p.StartTime || (startStr.indexOf('T') !== -1 ? startStr.split('T')[1] : ''), '08:30');
+    var eTime = extractCleanTime(p.EndTime || (endStr.indexOf('T') !== -1 ? endStr.split('T')[1] : ''), '');
+    if (!eTime || timeToMinutes(eTime) <= timeToMinutes(sTime)) {
+      eTime = minutesToTime(Math.min(23 * 60 + 59, timeToMinutes(sTime) + 60));
+    }
+
+    var rid = String(p.RoomID || '').trim();
+    var rname = String(p.RoomName || '').trim();
+    var color = (p.Color && p.Color.indexOf('#') === 0)
+      ? p.Color
+      : (roomColorById[rid] || roomColorByName[rname] || (ev.backgroundColor && ev.backgroundColor.indexOf('#') === 0 ? ev.backgroundColor : '#0f4c81'));
+
+    p.StartTime = sTime;
+    p.EndTime = eTime;
+    p.Color = color;
+
+    out.push({
+      id: ev.id || p.BookingID || '',
+      title: ev.title || p.Topic || 'ประชุม',
+      start: cleanDate + 'T' + sTime + ':00',
+      end: cleanDate + 'T' + eTime + ':00',
+      allDay: false,
+      backgroundColor: color,
+      borderColor: color,
+      extendedProps: p
+    });
+  });
+
+  return out;
+}
 var DASH_CALENDAR_INSTANCE = null;
 
 function loadDashboardCalendar_() {
@@ -3963,7 +4019,7 @@ function loadDashboardCalendar_() {
 
   callGas('getCalendarBookings', roomId)
     .then(function(res) {
-      var events = res.data || [];
+      var events = normalizeCalendarEvents_(res.data || []);
 
       if (DASH_CALENDAR_INSTANCE) {
         DASH_CALENDAR_INSTANCE.destroy();
