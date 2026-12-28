@@ -2459,74 +2459,6 @@
     .fc .fc-timegrid-col.fc-day-past .fc-timegrid-col-frame {
       background-color: #f8fafc !important;
     }
-    /* ========================================================================
-     * Table Pagination Bar (Civic Taste-Design)
-     * ====================================================================== */
-    .pagination-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 14px 4px 6px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .pagination-info {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: var(--ink-secondary);
-    }
-
-    .pagination-btns {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .pg-btn {
-      min-width: 34px;
-      height: 34px;
-      padding: 0 9px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--ink-secondary);
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .pg-btn:hover:not(:disabled) {
-      background: var(--surface-subtle);
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
-    .pg-btn.active {
-      background: var(--primary) !important;
-      border-color: var(--primary) !important;
-      color: #ffffff !important;
-      font-weight: 700;
-    }
-
-    .pg-btn:disabled {
-      opacity: 0.38;
-      cursor: not-allowed;
-    }
-
-    .pg-ellipsis {
-      padding: 0 4px;
-      color: var(--muted);
-      font-weight: 700;
-    }
   </style>
 </head>
 <body>
@@ -2953,8 +2885,6 @@
             </table>
           </div>
         </div>
-        <!-- แถบแบ่งหน้า หน้ารออนุมัติ -->
-          <div id="approvalPagination" class="pagination-bar"></div>
       </section>
 
       <!-- View: Calendar (ไทม์ไลน์รายวัน + สลับดู FullCalendar) -->
@@ -3094,8 +3024,7 @@
             </table>
           </div>
         </div>
-      <!-- แถบแบ่งหน้า ค้นหารายการจอง -->
-            <div id="searchPagination" class="pagination-bar"></div>
+
         <div class="card">
           <div class="card-header"><div class="card-title"><i class="bi bi-pie-chart"></i> สัดส่วนสถานะการจองทั้งหมด</div></div>
           <div style="max-width:400px; margin:0 auto; position:relative;"><canvas id="chartByStatus" height="220"></canvas></div>
@@ -3125,72 +3054,16 @@
             </div>
           </div>
         </div>
-<!-- แถบแบ่งหน้า Admin รออนุมัติ -->
-            <div id="adminApprovalPagination" class="pagination-bar"></div>
-         <div class="tab-panel" id="admin-tab-allbookings" style="display: none;">
+
+        <div class="tab-panel" id="admin-tab-allbookings" style="display: none;">
           <div class="card">
-            <div class="card-header" style="flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
-              <div>
-                <div class="card-title">
-                  <i class="bi bi-journals" style="color: var(--primary);"></i> รายการจองทั้งหมดในระบบ
-                </div>
-                <div style="font-size: 13px; color: var(--muted); margin-top: 2px;">
-                  ค้นหา ตรวจสอบประวัติ และจัดการเปลี่ยนสถานะรายการจองของบุคลากรทั้งเทศบาล
-                </div>
-              </div>
-              <button type="button" class="btn btn-outline btn-sm" onclick="loadAdminBookings()">
-                <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
-              </button>
-            </div>
-
-            <!-- แถบเครื่องมือ Live Search & ตัวกรองอัจฉริยะ -->
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; background: var(--surface-subtle); padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-              <div style="flex: 2; min-width: 220px;">
-                <input type="text" id="adminAllBookingsSearchQuery" class="form-control" style="min-height: 38px;" placeholder="🔍 ค้นหา (รหัสจอง, หัวข้อ, ผู้จอง, กอง/สำนัก)..." oninput="filterAdminAllBookingsTable()">
-              </div>
-              <div style="flex: 1.2; min-width: 170px;">
-                <select id="adminAllBookingsRoomFilter" class="form-control" style="min-height: 38px;" onchange="filterAdminAllBookingsTable()">
-                  <option value="">ทุกห้องประชุม</option>
-                </select>
-              </div>
-              <div style="flex: 1; min-width: 140px;">
-                <select id="adminAllBookingsStatusFilter" class="form-control" style="min-height: 38px;" onchange="filterAdminAllBookingsTable()">
-                  <option value="">ทุกสถานะ</option>
-                  <option value="อนุมัติ">อนุมัติ</option>
-                  <option value="รออนุมัติ">รออนุมัติ</option>
-                  <option value="ไม่อนุมัติ">ไม่อนุมัติ</option>
-                  <option value="ยกเลิก">ยกเลิก</option>
-                  <option value="เสร็จสิ้น">เสร็จสิ้น</option>
-                </select>
-              </div>
-              <div>
-                <button type="button" class="btn btn-light btn-sm" style="min-height: 38px; padding: 0 14px;" onclick="resetAdminAllBookingsFilter()" title="ล้างการค้นหา">
-                  <i class="bi bi-eraser"></i> ล้างตัวกรอง
-                </button>
-              </div>
-            </div>
-
-            <!-- ตารางแสดงผลรายการจองดีไซน์ใหม่ -->
+            <div class="card-header"><div class="card-title"><i class="bi bi-journals"></i> รายการจองทั้งหมดในระบบ</div></div>
             <div class="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th style="width: 140px;">รหัสจอง</th>
-                    <th style="width: 155px;">วันที่ / เวลา</th>
-                    <th>ห้องประชุม</th>
-                    <th>หัวข้อการประชุม</th>
-                    <th>ผู้จอง / หน่วยงาน</th>
-                    <th style="width: 100px; text-align: center;">สถานะ</th>
-                    <th style="width: 150px;">เปลี่ยนสถานะ</th>
-                    <th style="width: 50px; text-align: center;">ดู</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>รหัส</th><th>วันที่/เวลา</th><th>ห้อง</th><th>หัวข้อ</th><th>ผู้จอง</th><th>สถานะ</th><th>เปลี่ยนสถานะ</th></tr></thead>
                 <tbody id="adminAllBookingsBody"></tbody>
               </table>
             </div>
-
-            <!-- แถบแบ่งหน้า Admin จองทั้งหมด (15 รายการ/หน้า) -->
-            <div id="adminAllBookingsPagination" class="pagination-bar"></div>
           </div>
         </div>
 
@@ -3260,8 +3133,6 @@
             </div>
           </div>
         </div>
-        <!-- แถบแบ่งหน้า จัดการผู้ใช้ -->
-            <div id="adminUsersPagination" class="pagination-bar"></div>
 
         <div class="tab-panel" id="admin-tab-settings" style="display: none;">
           <div class="card" style="max-width: 820px;">
