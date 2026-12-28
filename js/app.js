@@ -2182,118 +2182,177 @@ function resetBookingSearch() {
   runBookingSearch();
 }
 
+/* ==========================================================================
+ * Booking Detail Modal & Fallback Viewer (ป้องกันปัญหา Popup ไม่ขึ้น 100%)
+ * ======================================================================== */
 function openBookingDetailModal(bookingId) {
+  if (!bookingId) {
+    showToast('ไม่พบรหัสการจอง', 'warning');
+    return;
+  }
+
+  var cleanId = String(bookingId).trim();
+
+  // 1. ค้นหาข้อมูลจากแคชในหน้าเว็บก่อน (เพื่อความเร็วและเป็นตัวสำรอง)
+  var localBooking = null;
+  if (typeof windowAdminAllBookingsCache !== 'undefined' && Array.isArray(windowAdminAllBookingsCache)) {
+    localBooking = windowAdminAllBookingsCache.find(function(x) { return String(x.BookingID).trim() === cleanId; });
+  }
+  if (!localBooking && typeof windowApprovalCache !== 'undefined' && Array.isArray(windowApprovalCache)) {
+    localBooking = windowApprovalCache.find(function(x) { return String(x.BookingID).trim() === cleanId; });
+  }
+  if (!localBooking && typeof PAGINATION_STATE !== 'undefined') {
+    ['adminAllBookings', 'search', 'approval', 'adminApproval'].forEach(function(key) {
+      if (!localBooking && PAGINATION_STATE[key] && Array.isArray(PAGINATION_STATE[key].list)) {
+        localBooking = PAGINATION_STATE[key].list.find(function(x) { return String(x.BookingID).trim() === cleanId; });
+      }
+    });
+  }
+
   setLoading(true, 'กำลังโหลดรายละเอียด...');
-  callGas('getBookingById', bookingId)
+
+  callGas('getBookingById', cleanId)
     .then(function(res) {
-      var b = res.data.booking;
-      if (!b) throw new Error('ไม่พบข้อมูลการจอง');
-
-      // 1. สร้าง URL สำหรับ QR Code โดยอิงจาก FRONTEND_URL ที่ตั้งค่าไว้ในระบบ
-      var baseUrl = (STATE.settings && STATE.settings.FRONTEND_URL && STATE.settings.FRONTEND_URL.indexOf('http') === 0)
-        ? STATE.settings.FRONTEND_URL.trim()
-        : (window.location.origin + window.location.pathname);
-      if (baseUrl.slice(-1) !== '/') baseUrl += '/';
-      var qrUrl = baseUrl + '?page=detail&bookingId=' + encodeURIComponent(b.BookingID);
-
-      var st = b.EffectiveStatus || b.Status;
-      var thaiDate = formatDisplayDateThai(b.Date);
-
-      // 2. จัดรูปแบบผังโต๊ะ (หากไม่ได้เลือกให้แสดงเป็น -)
-      var hasLayout = b.SeatingLayout && b.SeatingLayout !== '-' && b.SeatingLayout !== 'ไม่ระบุ';
-      var layoutDisplay = hasLayout
-        ? '<strong style="color:var(--teal);"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(b.SeatingLayout) + '</strong>'
-        : '<span style="color:var(--muted);">-</span>';
-
-      // 3. จัดรูปลักษณะการประชุม
-      var meetingTypeDisplay = (b.MeetingType && b.MeetingType !== '-')
-        ? ' (' + escapeHtml(b.MeetingType) + ')'
-        : '';
-
-      // 4. ตรวจสอบเหตุผลการยกเลิก หรือ ไม่อนุมัติ (ถ้ามี)
-      var cancelReasonMatch = String(b.Detail || '').match(/\[เหตุผลการยกเลิก:\s*(.*?)(?:\s*โดย|$|\])/);
-      var cancelReason = b.CancelReason || (cancelReasonMatch ? cancelReasonMatch[1] : '');
-      var cancelBoxHtml = '';
-      if ((st === 'ยกเลิก' || st === 'ไม่อนุมัติ') && cancelReason) {
-        cancelBoxHtml = 
-          '<div style="margin-top:14px; padding:10px 14px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; color:#991b1b; font-size:13px; line-height:1.5;">' +
-            '<strong><i class="bi bi-exclamation-circle-fill"></i> เหตุผลการยกเลิก/ไม่อนุมัติ:</strong> ' + escapeHtml(cancelReason) +
-          '</div>';
+      // 🟢 2. ดึงข้อมูลแบบยืดหยุ่น รองรับทั้ง res.data.booking, res.data, หรือแคชหน้าเว็บ
+      var b = null;
+      if (res && res.data) {
+        b = res.data.booking || (res.data.BookingID ? res.data : null);
+      }
+      if (!b && res && res.booking) {
+        b = res.booking;
+      }
+      if (!b) {
+        b = localBooking;
       }
 
-      // 5. ข้อมูลการอนุมัติ (ถ้ามี)
-      var approverRowHtml = '';
-      if (st === 'อนุมัติ' && b.Approver) {
-        approverRowHtml = 
-          '<tr><th style="text-align:left; padding:6px 0; color:var(--muted);">ผู้อนุมัติ</th>' +
-          '<td style="padding:6px 0;"><span style="color:#15803d; font-weight:600;"><i class="bi bi-check-circle-fill"></i> ' + escapeHtml(b.Approver) + '</span>' +
-          (b.ApprovalDate ? ' <small style="color:var(--muted); font-size:11.5px;">(' + escapeHtml(b.ApprovalDate) + ')</small>' : '') +
-          '</td></tr>';
+      if (!b) {
+        throw new Error((res && res.message) ? res.message : 'ไม่พบข้อมูลการจองรหัส: ' + cleanId);
       }
 
-      var modalBody = document.getElementById('detailModalBody');
-      if (!modalBody) return;
-
-      modalBody.innerHTML = 
-        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">' +
-          '<div style="display:flex; align-items:center; gap:8px;">' +
-            '<strong style="font-size:17px; color:var(--primary); font-variant-numeric:tabular-nums;">' + escapeHtml(b.BookingID) + '</strong>' +
-            '<button type="button" class="btn btn-light btn-sm" style="padding:2px 8px; font-size:11px;" onclick="navigator.clipboard.writeText(\'' + escapeHtml(b.BookingID) + '\'); showToast(\'คัดลอกรหัสจองแล้ว\', \'success\');" title="คัดลอกรหัสจอง">' +
-              '<i class="bi bi-clipboard"></i>' +
-            '</button>' +
-          '</div>' +
-          statusBadge(st) +
-        '</div>' +
-
-        '<table style="font-size:13.5px; width:100%; border-collapse:collapse; line-height:1.6;">' +
-          '<tr><th style="width:125px; text-align:left; padding:5px 0; color:var(--muted);">ห้องประชุม</th><td style="padding:5px 0; font-weight:700; color:var(--ink);">' + escapeHtml(b.RoomName) + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">หัวข้อประชุม</th><td style="padding:5px 0; font-weight:700; color:var(--primary);">' + escapeHtml(b.Topic) + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผังโต๊ะเก้าอี้</th><td style="padding:5px 0;">' + layoutDisplay + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">วันที่ใช้งาน</th><td style="padding:5px 0; font-weight:600;">' + escapeHtml(thaiDate) + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ช่วงเวลา</th><td style="padding:5px 0; font-variant-numeric:tabular-nums;"><i class="bi bi-clock"></i> ' + escapeHtml(b.StartTime) + ' – ' + escapeHtml(b.EndTime) + ' น.</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผู้ขอใช้ห้อง</th><td style="padding:5px 0;">' + escapeHtml(b.BookerName) + ' (' + escapeHtml(b.Department || '-') + ')</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">เบอร์ติดต่อ</th><td style="padding:5px 0; font-variant-numeric:tabular-nums;"><i class="bi bi-telephone"></i> ' + (b.Phone ? escapeHtml(b.Phone) : '-') + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผู้เข้าร่วม</th><td style="padding:5px 0;">' + escapeHtml(b.Participants) + ' คน' + meetingTypeDisplay + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">อุปกรณ์เพิ่ม</th><td style="padding:5px 0;">' + escapeHtml(b.Equipment || '-') + '</td></tr>' +
-          '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">รายละเอียด</th><td style="padding:5px 0;">' + escapeHtml(b.Detail || '-') + '</td></tr>' +
-          approverRowHtml +
-        '</table>' +
-
-        cancelBoxHtml +
-
-        '<div style="margin-top:16px; text-align:center;">' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="downloadBookingPdf(\'' + escapeHtml(b.BookingID) + '\')" style="font-weight:600;">' +
-            '<i class="bi bi-file-earmark-pdf-fill" style="color:#dc2626;"></i> พิมพ์ / ดาวน์โหลดใบขอใช้ห้องประชุม (PDF)' +
-          '</button>' +
-        '</div>' +
-
-        '<div class="qr-box" style="margin-top:14px; text-align:center;">' +
-          '<div id="detailQrContainer" style="display:inline-block; padding:8px; background:#fff; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.06);"></div><br>' +
-          '<small style="margin-top:8px; color:var(--muted); font-size:12px;"><i class="bi bi-qr-code-scan"></i> สแกน QR Code เพื่อเปิดดูข้อมูลการจองนี้</small>' +
-        '</div>';
-
-      openModal('detailModal');
-
-      // เรนเดอร์ QR Code
-      var qrContainer = document.getElementById('detailQrContainer');
-      if (qrContainer && typeof QRCode !== 'undefined') {
-        qrContainer.innerHTML = '';
-        new QRCode(qrContainer, {
-          text: qrUrl,
-          width: 125,
-          height: 125,
-          colorDark: '#0f4c81',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      }
+      renderAndDisplayBookingDetail_(b);
     })
     .catch(function(err) {
-      showToast(err.message, 'error');
+      // 🟢 3. หาก API มีปัญหา แต่มีข้อมูลในตารางหน้าเว็บ ให้เปิดแสดงผลทันที
+      if (localBooking) {
+        renderAndDisplayBookingDetail_(localBooking);
+      } else {
+        showToast(err.message || 'ไม่สามารถเปิดดูรายละเอียดได้', 'error');
+      }
     })
     .finally(function() {
       setLoading(false);
     });
+}
+
+function renderAndDisplayBookingDetail_(b) {
+  var baseUrl = (STATE.settings && STATE.settings.FRONTEND_URL && STATE.settings.FRONTEND_URL.indexOf('http') === 0)
+    ? STATE.settings.FRONTEND_URL.trim()
+    : (window.location.origin + window.location.pathname);
+  if (baseUrl.slice(-1) !== '/') baseUrl += '/';
+  var qrUrl = baseUrl + '?page=detail&bookingId=' + encodeURIComponent(b.BookingID);
+
+  var st = b.EffectiveStatus || b.Status || 'รออนุมัติ';
+  var thaiDate = (typeof formatDisplayDateThai === 'function') ? formatDisplayDateThai(b.Date) : b.Date;
+
+  var hasLayout = b.SeatingLayout && b.SeatingLayout !== '-' && b.SeatingLayout !== 'ไม่ระบุ';
+  var layoutDisplay = hasLayout
+    ? '<strong style="color:var(--teal);"><i class="bi bi-grid-3x3-gap"></i> ' + escapeHtml(b.SeatingLayout) + '</strong>'
+    : '<span style="color:var(--muted);">-</span>';
+
+  var meetingTypeDisplay = (b.MeetingType && b.MeetingType !== '-') ? ' (' + escapeHtml(b.MeetingType) + ')' : '';
+
+  var cancelReasonMatch = String(b.Detail || '').match(/\[เหตุผลการยกเลิก:\s*(.*?)(?:\s*โดย|$|\])/);
+  var cancelReason = b.CancelReason || (cancelReasonMatch ? cancelReasonMatch[1] : '');
+  var cancelBoxHtml = '';
+  if ((st === 'ยกเลิก' || st === 'ไม่อนุมัติ') && cancelReason) {
+    cancelBoxHtml = 
+      '<div style="margin-top:14px; padding:10px 14px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; color:#991b1b; font-size:13px; line-height:1.5;">' +
+        '<strong><i class="bi bi-exclamation-circle-fill"></i> เหตุผลการยกเลิก/ไม่อนุมัติ:</strong> ' + escapeHtml(cancelReason) +
+      '</div>';
+  }
+
+  var approverRowHtml = '';
+  if (st === 'อนุมัติ' && b.Approver) {
+    approverRowHtml = 
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted); width:125px;">ผู้อนุมัติ</th>' +
+      '<td style="padding:5px 0;"><span style="color:#15803d; font-weight:600;"><i class="bi bi-check-circle-fill"></i> ' + escapeHtml(b.Approver) + '</span>' +
+      (b.ApprovalDate ? ' <small style="color:var(--muted); font-size:11.5px;">(' + escapeHtml(b.ApprovalDate) + ')</small>' : '') +
+      '</td></tr>';
+  }
+
+  var contentHtml = 
+    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">' +
+      '<div style="display:flex; align-items:center; gap:8px;">' +
+        '<strong style="font-size:17px; color:var(--primary); font-variant-numeric:tabular-nums;">' + escapeHtml(b.BookingID) + '</strong>' +
+        '<button type="button" class="btn btn-light btn-sm" style="padding:2px 8px; font-size:11px;" onclick="navigator.clipboard.writeText(\'' + escapeHtml(b.BookingID) + '\'); showToast(\'คัดลอกรหัสจองแล้ว\', \'success\');" title="คัดลอกรหัสจอง">' +
+          '<i class="bi bi-clipboard"></i>' +
+        '</button>' +
+      '</div>' +
+      statusBadge(st) +
+    '</div>' +
+
+    '<table style="font-size:13.5px; width:100%; border-collapse:collapse; line-height:1.6;">' +
+      '<tr><th style="width:125px; text-align:left; padding:5px 0; color:var(--muted);">ห้องประชุม</th><td style="padding:5px 0; font-weight:700; color:var(--ink);">' + escapeHtml(b.RoomName) + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">หัวข้อประชุม</th><td style="padding:5px 0; font-weight:700; color:var(--primary);">' + escapeHtml(b.Topic) + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผังโต๊ะเก้าอี้</th><td style="padding:5px 0;">' + layoutDisplay + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">วันที่ใช้งาน</th><td style="padding:5px 0; font-weight:600;">' + escapeHtml(thaiDate) + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ช่วงเวลา</th><td style="padding:5px 0; font-variant-numeric:tabular-nums;"><i class="bi bi-clock"></i> ' + escapeHtml(b.StartTime) + ' – ' + escapeHtml(b.EndTime) + ' น.</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผู้ขอใช้ห้อง</th><td style="padding:5px 0;">' + escapeHtml(b.BookerName) + ' (' + escapeHtml(b.Department || '-') + ')</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">เบอร์ติดต่อ</th><td style="padding:5px 0; font-variant-numeric:tabular-nums;"><i class="bi bi-telephone"></i> ' + (b.Phone ? escapeHtml(b.Phone) : '-') + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">ผู้เข้าร่วม</th><td style="padding:5px 0;">' + escapeHtml(b.Participants) + ' คน' + meetingTypeDisplay + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">อุปกรณ์เพิ่ม</th><td style="padding:5px 0;">' + escapeHtml(b.Equipment || '-') + '</td></tr>' +
+      '<tr><th style="text-align:left; padding:5px 0; color:var(--muted);">รายละเอียด</th><td style="padding:5px 0;">' + escapeHtml(b.Detail || '-') + '</td></tr>' +
+      approverRowHtml +
+    '</table>' +
+
+    cancelBoxHtml +
+
+    '<div style="margin-top:16px; text-align:center;">' +
+      '<button type="button" class="btn btn-outline btn-sm" onclick="downloadBookingPdf(\'' + escapeHtml(b.BookingID) + '\')" style="font-weight:600;">' +
+        '<i class="bi bi-file-earmark-pdf-fill" style="color:#dc2626;"></i> พิมพ์ / ดาวน์โหลดใบขอใช้ห้องประชุม (PDF)' +
+      '</button>' +
+    '</div>' +
+
+    '<div class="qr-box" style="margin-top:14px; text-align:center;">' +
+      '<div id="detailQrContainer" style="display:inline-block; padding:8px; background:#fff; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.06);"></div><br>' +
+      '<small style="margin-top:8px; color:var(--muted); font-size:12px;"><i class="bi bi-qr-code-scan"></i> สแกน QR Code เพื่อเปิดดูข้อมูลการจองนี้</small>' +
+    '</div>';
+
+  var modalEl = document.getElementById('detailModal');
+  var modalBody = document.getElementById('detailModalBody');
+
+  if (modalEl && modalBody) {
+    modalBody.innerHTML = contentHtml;
+    openModal('detailModal');
+
+    // เรนเดอร์ QR Code อย่างปลอดภัย (ไม่ให้ขัดขวางการเปิดหน้าต่าง)
+    setTimeout(function() {
+      var qrContainer = document.getElementById('detailQrContainer');
+      if (qrContainer && typeof QRCode !== 'undefined') {
+        try {
+          qrContainer.innerHTML = '';
+          new QRCode(qrContainer, {
+            text: qrUrl,
+            width: 130,
+            height: 130,
+            colorDark: '#0f4c81',
+            colorLight: '#ffffff'
+          });
+        } catch (qrErr) {
+          console.warn('QRCode render error:', qrErr);
+        }
+      }
+    }, 50);
+  } else {
+    // 🟢 4. ระบบสำรอง: หากไม่พบ #detailModal ในหน้า HTML ให้เปิดผ่าน SweetAlert2 ทันที!
+    Swal.fire({
+      title: '📋 รายละเอียดการจองห้องประชุม',
+      html: '<div style="text-align:left; max-height:70vh; overflow-y:auto; padding-right:4px;">' + contentHtml + '</div>',
+      width: '560px',
+      showCloseButton: true,
+      showConfirmButton: false
+    });
+  }
 }
 
 function downloadBookingPdf(bookingId) {
