@@ -2185,15 +2185,26 @@ function resetBookingSearch() {
 /* ==========================================================================
  * Booking Detail Modal & Fallback Viewer (ป้องกันปัญหา Popup ไม่ขึ้น 100%)
  * ======================================================================== */
-function openBookingDetailModal(bookingId) {
-  if (!bookingId) {
-    showToast('ไม่พบรหัสการจอง', 'warning');
+function openBookingDetailModal(bookingIdOrObj) {
+  // 🟢 1. ซ่อน Tooltip ทันทีที่คลิก
+  if (typeof hideCalendarHoverTooltip === 'function') {
+    hideCalendarHoverTooltip();
+  }
+
+  if (!bookingIdOrObj) {
+    showToast('ไม่พบข้อมูลการจอง', 'warning');
     return;
   }
 
-  var cleanId = String(bookingId).trim();
+  // 🟢 2. หากส่งข้อมูลมาเป็น Object ที่มีรายละเอียดอยู่แล้ว ให้เปิดหน้าต่างทันทีในเสี้ยววินาที!
+  if (typeof bookingIdOrObj === 'object' && bookingIdOrObj !== null && bookingIdOrObj.BookingID) {
+    renderAndDisplayBookingDetail_(bookingIdOrObj);
+    return;
+  }
 
-  // 1. ค้นหาข้อมูลจากแคชในหน้าเว็บก่อน (เพื่อความเร็วและเป็นตัวสำรอง)
+  var cleanId = String(bookingIdOrObj).trim();
+
+  // 3. ค้นหาจากแคชในหน่วยความจำหน้าเว็บ
   var localBooking = null;
   if (typeof windowAdminAllBookingsCache !== 'undefined' && Array.isArray(windowAdminAllBookingsCache)) {
     localBooking = windowAdminAllBookingsCache.find(function(x) { return String(x.BookingID).trim() === cleanId; });
@@ -2209,20 +2220,29 @@ function openBookingDetailModal(bookingId) {
     });
   }
 
+  // หากพบในแคช ให้เปิดทันทีไม่ต้องรอ API
+  if (localBooking) {
+    renderAndDisplayBookingDetail_(localBooking);
+    return;
+  }
+
+  // 4. กรณีไม่มีในแคช (เช่น เปิดจาก URL ตรง) จึงค่อยดึงจาก API
   setLoading(true, 'กำลังโหลดรายละเอียด...');
+
+  // ตั้งเวลาตัดการโหลดอัตโนมัติหากเกิน 8 วินาที เพื่อไม่ให้หน้าจอค้าง
+  var timeoutTimer = setTimeout(function() {
+    setLoading(false);
+  }, 8000);
 
   callGas('getBookingById', cleanId)
     .then(function(res) {
-      // 🟢 2. ดึงข้อมูลแบบยืดหยุ่น รองรับทั้ง res.data.booking, res.data, หรือแคชหน้าเว็บ
+      clearTimeout(timeoutTimer);
       var b = null;
       if (res && res.data) {
         b = res.data.booking || (res.data.BookingID ? res.data : null);
       }
       if (!b && res && res.booking) {
         b = res.booking;
-      }
-      if (!b) {
-        b = localBooking;
       }
 
       if (!b) {
@@ -2232,12 +2252,8 @@ function openBookingDetailModal(bookingId) {
       renderAndDisplayBookingDetail_(b);
     })
     .catch(function(err) {
-      // 🟢 3. หาก API มีปัญหา แต่มีข้อมูลในตารางหน้าเว็บ ให้เปิดแสดงผลทันที
-      if (localBooking) {
-        renderAndDisplayBookingDetail_(localBooking);
-      } else {
-        showToast(err.message || 'ไม่สามารถเปิดดูรายละเอียดได้', 'error');
-      }
+      clearTimeout(timeoutTimer);
+      showToast(err.message || 'ไม่สามารถเปิดดูรายละเอียดได้', 'error');
     })
     .finally(function() {
       setLoading(false);
@@ -3292,17 +3308,47 @@ function loadDashboard() {
 /* ==========================================================================
  * Calendar Event Hover Tooltip Controller
  * ======================================================================== */
+var CURRENT_HOVERED_BOOKING = null; // ตัวแปรเก็บข้อมูลการจองที่กำลังชี้อยู่
+
 function showCalendarHoverTooltip(info) {
   var tip = document.getElementById('calendarHoverTooltip');
   if (!tip) {
     tip = document.createElement('div');
     tip.id = 'calendarHoverTooltip';
     tip.className = 'cal-hover-tooltip';
+    // 🟢 คลิกที่กล่อง Tooltip เพื่อเปิดดูรายละเอียดทันที
+    tip.onclick = function() {
+      if (CURRENT_HOVERED_BOOKING) {
+        hideCalendarHoverTooltip();
+        openBookingDetailModal(CURRENT_HOVERED_BOOKING);
+      }
+    };
     document.body.appendChild(tip);
   }
 
   var ev = info.event;
   var p = ev.extendedProps || {};
+
+  // เก็บข้อมูลไว้เปิดใช้งานทันทีเมื่อคลิก
+  CURRENT_HOVERED_BOOKING = Object.assign({
+    BookingID: p.BookingID || ev.id,
+    Topic: p.Topic || ev.title,
+    RoomName: p.RoomName,
+    Date: p.Date,
+    StartTime: p.StartTime,
+    EndTime: p.EndTime,
+    BookerName: p.BookerName,
+    Department: p.Department,
+    Status: p.Status || p.EffectiveStatus,
+    Participants: p.Participants,
+    MeetingType: p.MeetingType,
+    Detail: p.Detail,
+    Equipment: p.Equipment,
+    Phone: p.Phone,
+    SeatingLayout: p.SeatingLayout,
+    Approver: p.Approver,
+    ApprovalDate: p.ApprovalDate
+  }, p);
 
   var rawTopic = p.Topic || ev.title || 'การประชุม';
   var cleanTopic = rawTopic.replace(/^\d{1,2}:\d{2}\s*(น\.)?\s*(-|–)?\s*(\d{1,2}:\d{2}\s*(น\.)?)?\s*/i, '');
@@ -3336,7 +3382,7 @@ function showCalendarHoverTooltip(info) {
 
   var roomColor = ev.backgroundColor || ev.borderColor || '#0f4c81';
 
-  var html = 
+  tip.innerHTML = 
     '<div class="cal-tip-header">' +
       '<span class="cal-tip-id"><i class="bi bi-tag-fill"></i> ' + escapeHtml(bookingId) + '</span>' +
       statusBadge(status) +
@@ -3364,8 +3410,6 @@ function showCalendarHoverTooltip(info) {
     '<div class="cal-tip-footer">' +
       '<i class="bi bi-cursor-fill"></i> คลิกเพื่อดูรายละเอียดเต็ม &amp; QR Code' +
     '</div>';
-
-  tip.innerHTML = html;
 
   var rect = info.el.getBoundingClientRect();
   var tipWidth = 295;
